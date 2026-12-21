@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open Day VR – Freccette</title>
+<style>
+  html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff;user-select:none}
+  #lobby{position:fixed;left:16px;bottom:16px;width:min(460px,calc(100% - 32px));background:rgba(12,10,20,.86);border:2px solid #ff4fa3;border-radius:18px;padding:16px 18px;box-shadow:0 0 30px rgba(255,79,163,.35);display:flex;flex-direction:column;gap:10px}
+  #lobby h1{margin:0;font-size:22px;letter-spacing:.08em;color:#ff7ac0;text-shadow:0 0 12px #ff4fa3}
+  #lobby .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  #lobby button{flex:1;min-width:120px;padding:11px 12px;font-size:14px;font-weight:800;letter-spacing:.04em;border:2px solid rgba(255,255,255,.35);border-radius:24px;color:#fff;cursor:pointer;background:#2a2740}
+  #lobby button.sel{background:linear-gradient(90deg,#3fa9ff,#7a5cff);border-color:#fff}
+  #lobby .box{border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}
+  #lobby input{width:110px;padding:10px;font-size:20px;font-weight:800;letter-spacing:.3em;text-align:center;border-radius:12px;border:2px solid #ffd23f;background:#111;color:#ffd23f}
+  #netStatus{font-size:14px;color:#ffd23f;min-height:18px}
+  #enterVR{padding:15px;font-size:17px;font-weight:900;letter-spacing:.06em;border:2px solid #ffc2e3!important;background:linear-gradient(90deg,#ff4fa3,#ff7a1a)!important;box-shadow:0 0 22px rgba(255,79,163,.6)}
+  #enterVR:disabled{opacity:.5}
+  #lobby p{margin:0;font-size:12px;opacity:.75}
+  #lobby h1{cursor:pointer}
+  #lobby h1::after{content:" ▾";font-size:16px}
+  #lobby.min h1::after{content:" ▸ (impostazioni)"}
+  #lobby.min .row,#lobby.min .box,#lobby.min p{display:none}
+  #power{position:fixed;left:50%;bottom:30px;width:320px;height:18px;margin-left:-160px;border:2px solid #fff;border-radius:10px;overflow:hidden;display:none;background:linear-gradient(90deg,#c33 0%,#fc3 38%,#3d3 46%,#3d3 54%,#fc3 62%,#c33 100%)}
+  #power i{position:absolute;top:-2px;bottom:-2px;width:6px;margin-left:-3px;background:#fff;box-shadow:0 0 8px #fff}
+  #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:20px}
+</style>
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<a href="index.html" style="position:fixed;top:14px;right:14px;z-index:10;padding:9px 16px;border-radius:20px;background:rgba(20,12,6,.8);border:1px solid #ff7ac0;color:#ffc2e3;text-decoration:none;font-weight:700;font-size:14px;font-family:system-ui,sans-serif">← Menu giochi</a>
+<div id="loading">Sto appendendo il bersaglio…</div>
+<div id="power"><i id="powerMark"></i></div>
+<div id="lobby">
+  <h1>FRECCETTE VR · OPEN DAY</h1>
+  <div class="row">
+    <button id="bSolo" class="sel">1 GIOCATORE</button>
+    <button id="bLocal">2 GIOCATORI · STESSO VISORE</button>
+  </div>
+  <div class="box">
+    <b style="font-size:14px">2 GIOCATORI · DUE VISORI</b>
+    <div class="row"><button id="bHost">CREA PARTITA</button></div>
+    <div class="row"><input id="code" maxlength="4" inputmode="numeric" placeholder="0000"><button id="bJoin">UNISCITI CON IL CODICE</button></div>
+    <div id="netStatus"></div>
+  </div>
+  <button id="enterVR" disabled>Verifica del visore…</button>
+  <p>Sul computer: punta il bersaglio con il mouse, tieni premuto il tasto sinistro e rilascia sul verde. Tasto destro per guardarti intorno.</p>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+/* =========================================================
+   PERSONALIZZA QUI
+   ========================================================= */
+const NOME_SCUOLA = 'Il nostro Istituto';
+const VOCE_ARBITRO = true;        // l'arbitro annuncia i punteggi (sintesi vocale del browser)
+/* ========================================================= */
+
+document.getElementById('loading').remove();
+const V3 = THREE.Vector3, Q4 = THREE.Quaternion;
+const rand = (a, b) => a + Math.random() * (b - a);
+const clamp = THREE.MathUtils.clamp;
+const damp = (k, dt) => 1 - Math.exp(-k * dt);
+const FONT = 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+const PCOL = ['#3fa9ff', '#ff4d5e'];
+const PCOLH = [0x3fa9ff, 0xff4d5e];
+
+/* ---------- RENDERER ---------- */
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.xr.enabled = true;
+renderer.xr.setReferenceSpaceType('local-floor');
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0c0907);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.02, 100);
+camera.position.set(0, 1.6, 0.25);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 1.7, -2.37); controls.enablePan = false; controls.enableDamping = true;
+controls.mouseButtons = { LEFT: -1, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
+controls.update();
+addEventListener('resize', () => { if (renderer.xr.isPresenting) return; camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
+
+/* ---------- HELPER ---------- */
+function canvasTex(w, h, draw) {
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h; draw(cv.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t;
+}
+function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+function card(c, w, h, accent) {
+  rr(c, 6, 6, w - 12, h - 12, 30); const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(26,18,34,0.94)'); g.addColorStop(1, 'rgba(10,8,16,0.94)');
+  c.fillStyle = g; c.fill(); c.lineWidth = 5; c.strokeStyle = accent; c.shadowColor = accent; c.shadowBlur = 18; c.stroke(); c.shadowBlur = 0;
+}
+class Panel {
+  constructor(w, h, pw, ph) {
+    this.cv = document.createElement('canvas'); this.cv.width = pw; this.cv.height = ph; this.ctx = this.cv.getContext('2d');
+    this.tex = new THREE.CanvasTexture(this.cv); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: this.tex, transparent: true, toneMapped: false, depthWrite: false }));
+  }
+  draw(fn) { this.ctx.clearRect(0, 0, this.cv.width, this.cv.height); fn(this.ctx, this.cv.width, this.cv.height); this.tex.needsUpdate = true; }
+}
+const TEX_GLOW = canvasTex(128, 128, c => { const g = c.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.25, 'rgba(255,255,255,0.4)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); });
+
+/* =========================================================
+   SALA (pub)
+   ========================================================= */
+scene.add(new THREE.HemisphereLight(0xffe2c0, 0x2a1a10, 0.55));
+const floorTex = canvasTex(1024, 1024, (c, w, h) => {
+  for (let x = 0; x < w; x += 64) { c.fillStyle = `hsl(25,${rand(35, 45)}%,${rand(18, 26)}%)`; c.fillRect(x, 0, 64, h); c.fillStyle = 'rgba(0,0,0,0.5)'; c.fillRect(x, 0, 2, h);
+    for (let y = rand(-300, 0); y < h; y += rand(250, 450)) c.fillRect(x, y, 64, 2); }
+  for (let i = 0; i < 4000; i++) { c.fillStyle = `rgba(0,0,0,${rand(0.03, 0.1)})`; c.fillRect(rand(0, w), rand(0, h), 1, rand(10, 40)); }
+});
+floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping; floorTex.repeat.set(4, 4);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(8, 9), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.55 }));
+floor.rotation.x = -Math.PI / 2; floor.position.z = -1; scene.add(floor);
+const brickTex = canvasTex(1024, 1024, (c, w, h) => {
+  c.fillStyle = '#3b2a22'; c.fillRect(0, 0, w, h);
+  const bw = 128, bh = 48;
+  for (let y = 0, r = 0; y < h; y += bh, r++) for (let x = (r % 2) * -bw / 2; x < w; x += bw) {
+    c.fillStyle = `hsl(${rand(8, 18)},${rand(35, 50)}%,${rand(22, 33)}%)`; c.fillRect(x + 3, y + 3, bw - 6, bh - 6);
+    for (let k = 0; k < 20; k++) { c.fillStyle = `rgba(0,0,0,${rand(0.05, 0.15)})`; c.fillRect(x + rand(4, bw - 8), y + rand(4, bh - 8), rand(2, 8), rand(2, 6)); }
+  }
+});
+brickTex.wrapS = brickTex.wrapT = THREE.RepeatWrapping;
+function wall(w, h, pos, rotY) {
+  const t = brickTex.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(w / 2.2, h / 2.2);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 }));
+  m.position.copy(pos); m.rotation.y = rotY; scene.add(m); return m;
+}
+wall(9, 3.4, new V3(-3.5, 1.7, -1), Math.PI / 2);
+wall(9, 3.4, new V3(3.5, 1.7, -1), -Math.PI / 2);
+wall(7, 3.4, new V3(0, 1.7, 3), Math.PI);
+const ceil = new THREE.Mesh(new THREE.PlaneGeometry(7, 9), new THREE.MeshStandardMaterial({ color: 0x15100c, roughness: 1 }));
+ceil.rotation.x = Math.PI / 2; ceil.position.set(0, 3.4, -1); scene.add(ceil);
+// lampade a sospensione
+for (const [x, z] of [[-1.6, -0.8], [1.6, -0.8], [0, 1.4]]) {
+  const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.9), new THREE.MeshBasicMaterial({ color: 0x111111 })); cord.position.set(x, 2.95, z); scene.add(cord);
+  const shade = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.18, 24, 1, true), new THREE.MeshStandardMaterial({ color: 0x1f4a2e, side: THREE.DoubleSide, metalness: 0.4, roughness: 0.4 })); shade.position.set(x, 2.45, z); scene.add(shade);
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 8), new THREE.MeshBasicMaterial({ color: 0xffe0a0, toneMapped: false })); bulb.position.set(x, 2.38, z); scene.add(bulb);
+  const pl = new THREE.PointLight(0xffc88a, 2.2, 5, 1.5); pl.position.set(x, 2.3, z); scene.add(pl);
+}
+// linea di tiro (oche)
+const oche = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.035, 0.05), new THREE.MeshStandardMaterial({ color: 0xd8d2c0, roughness: 0.5 }));
+oche.position.set(0, 0.0175, -0.025); scene.add(oche);
+const ocheGlow = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.05), new THREE.MeshBasicMaterial({ color: 0xff4fa3, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+ocheGlow.rotation.x = -Math.PI / 2; ocheGlow.position.set(0, 0.002, 0.03); scene.add(ocheGlow);
+const ocheLabel = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.1), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: null }));
+ocheLabel.rotation.x = -Math.PI / 2; ocheLabel.position.set(0, 0.003, 0.14); scene.add(ocheLabel);
+function drawOcheLabel(txt) {
+  ocheLabel.material.map?.dispose();
+  ocheLabel.material.map = canvasTex(600, 100, (c, w, h) => { c.font = `700 44px ${FONT}`; c.fillStyle = 'rgba(255,255,255,0.7)'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, w / 2, h / 2); });
+  ocheLabel.material.needsUpdate = true;
+}
+
+/* =========================================================
+   BERSAGLIO (misure regolamentari WDF)
+   ========================================================= */
+const ORDER = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
+const R_DB = 0.00635, R_SB = 0.0159, R_TI = 0.099, R_TO = 0.107, R_DI = 0.162, R_DO = 0.170, R_BOARD = 0.2255, R_SURR = 0.34;
+const boardTex = canvasTex(2048, 2048, (c, w) => {
+  const C = w / 2, K = C / R_BOARD;
+  c.translate(C, C); c.scale(1, -1);
+  c.fillStyle = '#121212'; c.beginPath(); c.arc(0, 0, R_BOARD * K, 0, 7); c.fill();
+  const ann = (r0, r1, a0, a1, col) => { c.beginPath(); c.arc(0, 0, r1 * K, a0, a1); c.arc(0, 0, r0 * K, a1, a0, true); c.closePath(); c.fillStyle = col; c.fill(); };
+  for (let i = 0; i < 20; i++) {
+    const ac = (90 - i * 18) * Math.PI / 180, a0 = ac - Math.PI / 20, a1 = ac + Math.PI / 20;
+    const dark = i % 2 === 0;
+    const single = dark ? '#1b1b1b' : '#efe3c2', ring = dark ? '#d42a2a' : '#1f8a3e';
+    ann(R_SB, R_TI, a0, a1, single); ann(R_TI, R_TO, a0, a1, ring); ann(R_TO, R_DI, a0, a1, single); ann(R_DI, R_DO, a0, a1, ring);
+  }
+  c.fillStyle = '#1f8a3e'; c.beginPath(); c.arc(0, 0, R_SB * K, 0, 7); c.fill();
+  c.fillStyle = '#d42a2a'; c.beginPath(); c.arc(0, 0, R_DB * K, 0, 7); c.fill();
+  // fibra di sisal
+  for (let i = 0; i < 60000; i++) { const r = Math.sqrt(Math.random()) * R_DO * K, a = rand(0, 7); c.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.07)'; c.fillRect(Math.cos(a) * r, Math.sin(a) * r, 2, 2); }
+  // fili metallici
+  c.strokeStyle = '#d9dde3'; c.lineWidth = 3.2;
+  for (const r of [R_DB, R_SB, R_TI, R_TO, R_DI, R_DO]) { c.beginPath(); c.arc(0, 0, r * K, 0, 7); c.stroke(); }
+  for (let i = 0; i < 20; i++) { const a = (90 - i * 18 + 9) * Math.PI / 180; c.beginPath(); c.moveTo(Math.cos(a) * R_SB * K, Math.sin(a) * R_SB * K); c.lineTo(Math.cos(a) * R_DO * K, Math.sin(a) * R_DO * K); c.stroke(); }
+  // numeri
+  c.scale(1, -1); c.fillStyle = '#f4f4f4'; c.font = `800 ${0.028 * K}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+  for (let i = 0; i < 20; i++) { const a = (90 - i * 18) * Math.PI / 180, r = 0.197 * K; c.fillText(String(ORDER[i]), Math.cos(a) * r, -Math.sin(a) * r); }
+});
+
+const boardG = new THREE.Group(); scene.add(boardG);
+const face = new THREE.Mesh(new THREE.CircleGeometry(R_BOARD, 96), new THREE.MeshStandardMaterial({ map: boardTex, roughness: 0.85 }));
+boardG.add(face);
+const rimB = new THREE.Mesh(new THREE.CylinderGeometry(R_BOARD, R_BOARD, 0.04, 96, 1, true), new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.7 }));
+rimB.rotation.x = Math.PI / 2; rimB.position.z = -0.02; boardG.add(rimB);
+const surround = new THREE.Mesh(new THREE.RingGeometry(R_BOARD, R_SURR, 96), new THREE.MeshStandardMaterial({ color: 0x0d0d10, roughness: 1 }));
+surround.position.z = -0.03; boardG.add(surround);
+// mobiletto in legno con ante aperte
+const woodMat = new THREE.MeshStandardMaterial({ color: 0x5a3418, roughness: 0.55 });
+const back = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.76, 0.02), woodMat); back.position.z = -0.045; boardG.add(back);
+for (const [w, h, x, y] of [[0.78, 0.04, 0, 0.38], [0.78, 0.04, 0, -0.38], [0.04, 0.8, 0.38, 0], [0.04, 0.8, -0.38, 0]]) {
+  const f = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.09), woodMat); f.position.set(x, y, 0.0); boardG.add(f);
+}
+for (const s of [-1, 1]) {
+  const hinge = new THREE.Group(); hinge.position.set(s * 0.4, 0, 0.04); hinge.rotation.y = s * -1.95; boardG.add(hinge);
+  const door = new THREE.Mesh(new THREE.BoxGeometry(0.39, 0.8, 0.025), woodMat); door.position.x = s * 0.195; hinge.add(door);
+  const inner = new THREE.Mesh(new THREE.PlaneGeometry(0.33, 0.7), new THREE.MeshStandardMaterial({ color: 0x1c2620, roughness: 1 })); inner.position.set(s * 0.195, 0, 0.014); hinge.add(inner);
+}
+const backWall = new THREE.Mesh(new THREE.PlaneGeometry(7, 3.4), new THREE.MeshStandardMaterial({ map: (() => { const t = brickTex.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3.2, 1.55); return t; })(), roughness: 0.9 }));
+backWall.position.z = -0.06; boardG.add(backWall);
+const boardSpot = new THREE.SpotLight(0xfff1dd, 14, 4, 0.45, 0.5, 1.2); boardSpot.position.set(0, 0.9, 1.3); boardSpot.target.position.set(0, 0, 0); boardG.add(boardSpot, boardSpot.target);
+
+// insegna al neon
+const neon = new Panel(1.9, 0.42, 1520, 336);
+neon.draw((c, w, h) => {
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.font = `italic 900 150px ${FONT}`; c.lineWidth = 10;
+  c.shadowColor = '#ff4fa3'; c.shadowBlur = 40; c.strokeStyle = '#ff9bd0'; c.strokeText('FRECCETTE', w / 2, 120); c.fillStyle = '#ffe3f2'; c.fillText('FRECCETTE', w / 2, 120);
+  c.font = `700 64px ${FONT}`; c.shadowColor = '#3fd0ff'; c.fillStyle = '#c8f3ff'; c.fillText('Open Day · ' + NOME_SCUOLA, w / 2, 260);
+});
+neon.mesh.position.set(0, 0.98, -0.04); boardG.add(neon.mesh);
+
+// lavagna dei punteggi
+const chalk = new Panel(0.95, 1.2, 950, 1200);
+chalk.mesh.material.depthWrite = true;
+chalk.mesh.position.set(1.05, -0.05, -0.04); boardG.add(chalk.mesh);
+const chalkFrame = new THREE.Mesh(new THREE.BoxGeometry(1.03, 1.28, 0.03), woodMat); chalkFrame.position.set(1.05, -0.05, -0.06); boardG.add(chalkFrame);
+
+// banner messaggi
+const banner = new Panel(1.5, 0.3, 1500, 300);
+banner.mesh.position.set(0, 0.55, 0.12); banner.mesh.visible = false; banner.mesh.renderOrder = 20; boardG.add(banner.mesh);
+let bannerT = 0;
+function showBanner(txt, color = '#ffffff', dur = 2) {
+  banner.draw((c, w, h) => { c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `900 ${txt.length > 16 ? 130 : 170}px ${FONT}`;
+    c.lineWidth = 16; c.strokeStyle = 'rgba(0,0,0,0.75)'; c.strokeText(txt, w / 2, h / 2); c.fillStyle = color; c.shadowColor = color; c.shadowBlur = 30; c.fillText(txt, w / 2, h / 2); });
+  banner.mesh.visible = true; bannerT = dur; banner.mesh.scale.setScalar(0.3);
+}
+
+/* ---------- DISTANZA / ALTEZZA ---------- */
+const DIST = { pro: { D: 2.37, H: 1.73, label: 'REGOLAMENTARE · 2,37 m' }, junior: { D: 1.8, H: 1.5, label: 'RAGAZZI · 1,80 m' } };
+let boardZ = -2.37, boardY = 1.73, distKey = '';
+function applyDistance(k) {
+  if (k === distKey) return; distKey = k;
+  const d = DIST[k]; boardZ = -d.D; boardY = d.H;
+  boardG.position.set(0, d.H, -d.D);
+  controls.target.set(0, d.H, -d.D); controls.update();
+  drawOcheLabel('Linea di tiro · ' + d.label.split('· ')[1]);
+  bDist && bDist.setLabel('DISTANZA: ' + d.label);
+}
+
+/* =========================================================
+   FRECCETTA: modello 3D
+   La freccetta punta verso -Z; l'origine è il baricentro.
+   ========================================================= */
+const TIP = 0.065;                 // distanza baricentro → punta
+const steel = new THREE.MeshStandardMaterial({ color: 0xd8dde4, metalness: 1, roughness: 0.25 });
+const tungsten = new THREE.MeshStandardMaterial({ color: 0x8e949c, metalness: 1, roughness: 0.35 });
+const flightShape = new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(0.006, 0.003), new THREE.Vector2(0.018, 0.028), new THREE.Vector2(0.017, 0.04), new THREE.Vector2(0, 0.04)]);
+const flightGeo = new THREE.ShapeGeometry(flightShape);
+const flightMats = PCOLH.map(c => new THREE.MeshStandardMaterial({ color: c, side: THREE.DoubleSide, roughness: 0.5, emissive: c, emissiveIntensity: 0.25 }));
+const shaftMats = PCOLH.map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.3, metalness: 0.2 }));
+function makeDart(owner) {
+  const g = new THREE.Group();
+  const cyl = (r0, r1, len, z, mat, seg = 12) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, len, seg), mat); m.rotation.x = -Math.PI / 2; m.position.z = z; g.add(m); return m; };
+  // la rotazione -PI/2 su X porta l'asse Y del cilindro su -Z: r0 = estremità verso la punta
+  cyl(0.0004, 0.0011, 0.03, -TIP + 0.015, steel, 8);
+  cyl(0.0034, 0.0036, 0.05, -0.008, tungsten, 18);
+  for (let k = 0; k < 5; k++) { const ring = new THREE.Mesh(new THREE.TorusGeometry(0.0036, 0.0006, 6, 18), steel); ring.position.z = -0.026 + k * 0.009; g.add(ring); }
+  cyl(0.0021, 0.0021, 0.034, 0.034, shaftMats[owner], 10);
+  for (let k = 0; k < 4; k++) {
+    const f = new THREE.Mesh(flightGeo, flightMats[owner]); f.rotation.x = Math.PI / 2; f.position.z = 0.046;
+    const holder = new THREE.Group(); holder.rotation.z = k * Math.PI / 2; holder.add(f); g.add(holder);
+  }
+  return g;
+}
+
+/* ---------- AUDIO ---------- */
+let actx = null, master = null, noiseBuf = null;
+function initAudio() {
+  if (actx) { if (actx.state === 'suspended') actx.resume(); return; }
+  try {
+    actx = new (window.AudioContext || window.webkitAudioContext)();
+    master = actx.createGain(); master.gain.value = 0.9; master.connect(actx.destination);
+    noiseBuf = actx.createBuffer(1, actx.sampleRate * 2, actx.sampleRate);
+    const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const s = actx.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
+    const f = actx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 450; f.Q.value = 0.7;
+    const g = actx.createGain(); g.gain.value = 0.035; s.connect(f).connect(g).connect(master); s.start();
+  } catch (e) { actx = null; }
+}
+function tone(f1, f2, dur, type = 'sine', vol = 0.2, delay = 0) {
+  if (!actx) return; const t = actx.currentTime + delay, o = actx.createOscillator(), g = actx.createGain();
+  o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(Math.max(f2, 1), t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(vol, 0.0002), t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(master); o.start(t); o.stop(t + dur + 0.05);
+}
+function noise(dur, vol, f1, f2, type = 'lowpass', q = 1, attack = 0.003, delay = 0) {
+  if (!actx) return; const t = actx.currentTime + delay, s = actx.createBufferSource(); s.buffer = noiseBuf;
+  const f = actx.createBiquadFilter(); f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f1, t); f.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  const g = actx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(vol, 0.0002), t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f).connect(g).connect(master); s.start(t, rand(0, 1.5)); s.stop(t + dur + 0.05);
+}
+const SFX = {
+  pick: () => { tone(900, 1300, 0.05, 'triangle', 0.08); noise(0.04, 0.1, 6000, 3000); },
+  whoosh: v => noise(0.28, 0.12 * v, 3500, 700, 'bandpass', 1.2, 0.03),
+  thunk: v => { noise(0.07, 0.7 * v, 2600, 250); tone(210, 95, 0.07, 'square', 0.07 * v); },
+  wire: () => { tone(2400, 2300, 0.12, 'triangle', 0.12); tone(3500, 3400, 0.08, 'sine', 0.07); noise(0.05, 0.3, 5000, 1500); },
+  wall: () => { noise(0.1, 0.5, 1200, 200); tone(140, 80, 0.08, 'square', 0.05); },
+  floor: () => { for (let i = 0; i < 3; i++) { tone(rand(1800, 2600), rand(1500, 2000), 0.05, 'triangle', 0.06, i * rand(0.05, 0.09)); noise(0.03, 0.15, 4000, 1200, 'lowpass', 1, 0.002, i * 0.07); } },
+  bell: () => { tone(1568, 1568, 1.4, 'triangle', 0.18); tone(2093, 2093, 1.0, 'sine', 0.1, 0.02); tone(3136, 3136, 0.6, 'sine', 0.05, 0.02); },
+  applause: (k = 1, len = 2) => { for (let i = 0; i < 70 * k; i++) noise(0.03, rand(0.05, 0.16) * k, rand(1800, 3500), 1200, 'bandpass', 1.2, 0.001, rand(0, len) * Math.pow(Math.random(), 0.6)); noise(len + 0.8, 0.12 * k, 1500, 900, 'bandpass', 0.6, 0.2); },
+  click: () => tone(660, 990, 0.08, 'triangle', 0.16),
+  turn: () => { tone(660, 660, 0.12, 'triangle', 0.12); tone(880, 880, 0.18, 'triangle', 0.12, 0.13); },
+  bust: () => { tone(300, 120, 0.6, 'sawtooth', 0.08); },
+  fanfare: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, f, 0.35, 'triangle', 0.17, i * 0.12)),
+};
+let itVoice = null;
+function pickVoice() { try { const vs = speechSynthesis.getVoices(); itVoice = vs.find(v => /it[-_]IT/i.test(v.lang)) || vs.find(v => /^it/i.test(v.lang)) || null; } catch (e) {} }
+try { speechSynthesis.onvoiceschanged = pickVoice; pickVoice(); } catch (e) {}
+function say(txt) {
+  if (!VOCE_ARBITRO) return;
+  try { if (!('speechSynthesis' in window)) return; const u = new SpeechSynthesisUtterance(txt); u.lang = 'it-IT'; if (itVoice) u.voice = itVoice; u.rate = 0.95; u.pitch = 0.85; u.volume = 1; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
+}
+
+/* ---------- EFFETTI ---------- */
+const sparks = [];
+function burst(pos, color, n = 60, speed = 1.6, size = 0.03) {
+  const P = new Float32Array(n * 3), V = [];
+  for (let i = 0; i < n; i++) { P.set([pos.x, pos.y, pos.z], i * 3); const v = new V3().randomDirection().multiplyScalar(speed * rand(0.3, 1)); if (v.z < 0) v.z *= -1; V.push(v); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+  const pts = new THREE.Points(g, new THREE.PointsMaterial({ color, size, map: TEX_GLOW, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+  scene.add(pts); sparks.push({ pts, V, life: 1 });
+}
+const CONF_N = 300;
+const confetti = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.05, 0.03), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false }), CONF_N);
+confetti.frustumCulled = false; scene.add(confetti);
+const conf = [], dummy = new THREE.Object3D(), col = new THREE.Color();
+for (let i = 0; i < CONF_N; i++) { conf.push({ p: new V3(), v: new V3(), r: new THREE.Euler(), w: new V3(), life: 0 }); confetti.setColorAt(i, col.set(['#ff4fa3', '#3fa9ff', '#ffd23f', '#7dff7a', '#ffffff', '#ff7a1a'][i % 6])); dummy.scale.setScalar(0); dummy.updateMatrix(); confetti.setMatrixAt(i, dummy.matrix); }
+dummy.scale.setScalar(1);
+let cIdx = 0;
+function burstConfetti(n) { for (let k = 0; k < n; k++) { const c = conf[cIdx = (cIdx + 1) % CONF_N]; c.p.set(rand(-1.8, 1.8), rand(2.6, 3.3), rand(boardZ + 0.3, 0.5)); c.v.set(rand(-0.3, 0.3), rand(-0.5, 0), rand(-0.3, 0.3)); c.w.set(rand(-8, 8), rand(-8, 8), rand(-8, 8)); c.life = rand(3, 5); } }
+const highlights = [];
+function highlightSegment(res) {
+  if (!res || res.value === 0) return;
+  let geo;
+  const th = s => (90 - s * 18 - 9) * Math.PI / 180;
+  if (res.kind === 'bull50') geo = new THREE.CircleGeometry(R_DB, 32);
+  else if (res.kind === 'bull25') geo = new THREE.RingGeometry(R_DB, R_SB, 32);
+  else {
+    const [a, b] = res.kind === 'triple' ? [R_TI, R_TO] : res.kind === 'double' ? [R_DI, R_DO] : (res.r < R_TI ? [R_SB, R_TI] : [R_TO, R_DI]);
+    geo = new THREE.RingGeometry(a, b, 24, 1, th(res.idx), Math.PI / 10);
+  }
+  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+  m.position.z = 0.002; boardG.add(m); highlights.push({ m, life: 1.6 });
+}
+const popCache = {}, pops = [];
+function popup(pos, txt, color) {
+  const k = txt + color;
+  if (!popCache[k]) popCache[k] = canvasTex(1024, 160, (c, w, h) => { c.font = `900 100px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 14; c.strokeStyle = 'rgba(0,0,0,0.7)'; c.strokeText(txt, w / 2, h / 2); c.fillStyle = color; c.fillText(txt, w / 2, h / 2); });
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: popCache[k], transparent: true, depthWrite: false, toneMapped: false }));
+  s.position.copy(pos); s.scale.set(0.8, 0.125, 1); scene.add(s); pops.push({ s, life: 1.5 });
+}
+
+/* =========================================================
+   STATO DI GIOCO (l'host / il visore locale è l'arbitro)
+   ========================================================= */
+let gameType = 'solo';      // 'solo' | 'local2' | 'online'
+let myIdx = 0;
+const S = {
+  mode: 'turni', dist: 'pro', nPlayers: 1, players: [{ name: 'GIOCATORE', score: 0 }],
+  current: 0, round: 1, maxRounds: 5, turnDarts: [], phase: 'play', winner: -1, turnStart: 301, turnId: 1, msg: '', waitingCode: '',
+};
+let turnEndT = 0;
+const isAuthority = () => !(gameType === 'online' && Net.role === 'guest');
+function startScore() { return S.mode === '301' ? 301 : 0; }
+function newGame() {
+  if (!isAuthority()) return;
+  S.nPlayers = gameType === 'solo' ? 1 : 2;
+  S.players = Array.from({ length: S.nPlayers }, (_, i) => ({ name: S.nPlayers === 1 ? 'GIOCATORE' : 'GIOCATORE ' + (i + 1), score: startScore(), darts: 0 }));
+  S.current = 0; S.round = 1; S.maxRounds = S.mode === 'turni' ? 5 : 10; S.turnDarts = []; S.winner = -1; S.turnStart = startScore(); S.turnId++; S.msg = '';
+  S.phase = (gameType === 'online' && !Net.connected) ? 'waiting' : 'play';
+  commit();
+}
+function applyDart(pIdx, d) {
+  if (S.phase !== 'play' || pIdx !== S.current || S.turnDarts.length >= 3) return;
+  if (S.turnDarts.some(x => x.id === d.id)) return;
+  S.turnDarts.push({ id: d.id, label: d.short, value: d.value });
+  const P = S.players[pIdx]; P.darts++;
+  if (S.mode === 'turni') P.score += d.value;
+  else {
+    const rem = P.score - d.value;
+    if (rem < 0) { P.score = S.turnStart; S.msg = 'SBALLATO!'; endTurn(true); commit(); return; }
+    P.score = rem;
+    if (rem === 0) { S.winner = pIdx; S.phase = 'over'; S.msg = ''; commit(); return; }
+  }
+  if (S.turnDarts.length >= 3) endTurn(false);
+  commit();
+}
+function endTurn(bust) { S.phase = 'turnEnd'; S.bust = bust; turnEndT = bust ? 3 : 3.2; }
+function nextTurn() {
+  S.current = (S.current + 1) % S.nPlayers;
+  if (S.current === 0) S.round++;
+  S.turnDarts = []; S.msg = ''; S.bust = false; S.turnId++;
+  if (S.round > S.maxRounds) {
+    S.phase = 'over';
+    if (S.nPlayers === 1) S.winner = 0;
+    else {
+      const sc = S.players.map(p => p.score);
+      const better = S.mode === 'turni' ? (a, b) => a > b : (a, b) => a < b;
+      S.winner = sc[0] === sc[1] ? 2 : (better(sc[0], sc[1]) ? 0 : 1);
+    }
+  } else { S.phase = 'play'; S.turnStart = S.players[S.current].score; }
+  commit();
+}
+
+/* Reazione a ogni cambiamento di stato (host e ospite) */
+let prevSnap = { turnId: S.turnId, phase: S.phase, current: S.current, dist: '' };
+function commit() {
+  if (gameType === 'online' && Net.role === 'host') Net.send({ t: 'state', s: S });
+  onState();
+}
+function onState() {
+  applyDistance(S.dist);
+  const prev = prevSnap;
+  if (S.turnId !== prev.turnId) { clearBoardDarts(); pending.clear(); }
+  pending.forEach(id => { if (S.turnDarts.some(d => d.id === id)) pending.delete(id); });
+  if (prev.phase === 'play' && S.phase === 'turnEnd') {
+    const tot = S.turnDarts.reduce((a, d) => a + d.value, 0);
+    if (S.bust) { SFX.bust(); showBanner('SBALLATO!', '#ff4d5e', 2.5); say('Sballato!'); }
+    else if (tot === 180) { showBanner('CENTOTTANTA!!!', '#ffd23f', 3.2); say('Centottanta!'); SFX.applause(1.6, 3); burstConfetti(300); }
+    else { showBanner('TOTALE: ' + tot, tot >= 60 ? '#7dff7a' : '#ffffff', 2.5); say(tot === 0 ? 'Nessun punto' : String(tot)); if (tot >= 60) SFX.applause(tot >= 100 ? 1.2 : 0.7, 1.8); }
+  }
+  if (S.phase === 'over' && prev.phase !== 'over') {
+    SFX.fanfare(); SFX.applause(1.5, 3); burstConfetti(300);
+    if (S.nPlayers === 1) {
+      let txt = S.mode === 'turni' ? 'PUNTEGGIO FINALE: ' + S.players[0].score : 'CHIUSO IN ' + S.players[0].darts + ' FRECCETTE';
+      if (S.mode === '301' && S.winner !== 0) txt = 'FINE! RESTANO ' + S.players[0].score;
+      const rk = 'odvr_darts_' + S.mode + '_' + S.dist; let rec = 0; try { rec = +localStorage.getItem(rk) || 0; } catch (e) {}
+      if (S.mode === 'turni' && S.players[0].score > rec) { try { localStorage.setItem(rk, S.players[0].score); } catch (e) {} txt = 'NUOVO RECORD: ' + S.players[0].score; }
+      showBanner(txt, '#ffd23f', 6); say(txt.toLowerCase());
+    } else if (S.winner === 2) { showBanner('PAREGGIO!', '#ffd23f', 6); say('Pareggio!'); }
+    else { showBanner('VINCE ' + S.players[S.winner].name + '!', PCOL[S.winner], 6); say('Vince il ' + S.players[S.winner].name.toLowerCase() + '!'); }
+  }
+  if (S.phase === 'play' && (prev.phase !== 'play' || prev.current !== S.current) && S.nPlayers === 2) {
+    SFX.turn();
+    const mine = gameType !== 'online' || S.current === myIdx;
+    setTimeout(() => showBanner(gameType === 'online' ? (mine ? 'TOCCA A TE!' : 'TURNO AVVERSARIO') : 'TOCCA A ' + S.players[S.current].name, PCOL[S.current], 2), prev.phase === 'turnEnd' ? 0 : 400);
+    if (mine) controllers.forEach(c => pulse(c, 0.6, 120));
+  }
+  prevSnap = { turnId: S.turnId, phase: S.phase, current: S.current };
+  drawChalk(); updateMenuLabels(); updateLobbyUI();
+}
+
+/* ---------- LAVAGNA ---------- */
+function drawChalk() {
+  chalk.draw((c, w, h) => {
+    c.fillStyle = '#18231d'; c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 300; i++) { c.fillStyle = `rgba(255,255,255,${rand(0.01, 0.035)})`; c.beginPath(); c.ellipse(rand(0, w), rand(0, h), rand(20, 90), rand(5, 20), rand(0, 3), 0, 7); c.fill(); }
+    const chalkTxt = (t, x, y, size, color = '#f3f0e6', align = 'center', weight = 700) => { c.font = `${weight} ${size}px ${FONT}`; c.textAlign = align; c.textBaseline = 'middle'; c.fillStyle = color; c.globalAlpha = 0.92; c.fillText(t, x, y); c.globalAlpha = 1; };
+    chalkTxt(S.mode === 'turni' ? 'SFIDA 5 TURNI' : '301', w / 2, 70, 72, '#ffd23f', 'center', 900);
+    chalkTxt(S.mode === 'turni' ? 'Vince chi fa più punti' : 'Arriva a zero esatto', w / 2, 130, 34, '#c9d6c9');
+    chalkTxt('Turno ' + Math.min(S.round, S.maxRounds) + ' / ' + S.maxRounds, w / 2, 180, 38, '#c9d6c9');
+    c.strokeStyle = 'rgba(255,255,255,0.5)'; c.lineWidth = 3; c.beginPath(); c.moveTo(60, 215); c.lineTo(w - 60, 215); c.stroke();
+    S.players.forEach((p, i) => {
+      const y = 300 + i * 230, active = S.current === i && (S.phase === 'play' || S.phase === 'turnEnd');
+      if (active) { c.fillStyle = 'rgba(255,255,255,0.06)'; rr(c, 30, y - 80, w - 60, 190, 20); c.fill(); chalkTxt('▶', 70, y - 15, 54, PCOL[S.nPlayers === 1 ? 0 : i]); }
+      chalkTxt(p.name + (gameType === 'online' && i === myIdx ? ' (TU)' : ''), 120, y - 35, 46, PCOL[S.nPlayers === 1 ? 0 : i], 'left', 800);
+      chalkTxt(String(p.score), w - 70, y + 15, 140, '#ffffff', 'right', 900);
+      chalkTxt('freccette: ' + p.darts, 120, y + 30, 30, '#b8c4b8', 'left', 500);
+    });
+    const yb = 860;
+    c.beginPath(); c.moveTo(60, yb - 60); c.lineTo(w - 60, yb - 60); c.stroke();
+    chalkTxt('QUESTO TURNO', w / 2, yb - 15, 36, '#c9d6c9');
+    for (let k = 0; k < 3; k++) {
+      const x = 170 + k * 230, d = S.turnDarts[k];
+      c.strokeStyle = 'rgba(255,255,255,0.45)'; rr(c, x - 95, yb + 30, 190, 110, 16); c.stroke();
+      chalkTxt(d ? d.label : '–', x, yb + 85, 64, d ? '#ffffff' : '#6b7a6e', 'center', 900);
+    }
+    const tot = S.turnDarts.reduce((a, d) => a + d.value, 0);
+    chalkTxt('Totale turno: ' + tot, w / 2, yb + 200, 44, '#ffd23f', 'center', 800);
+    let msg = '';
+    if (S.phase === 'waiting') msg = 'In attesa del Giocatore 2 · codice ' + (Net.code || '');
+    else if (S.phase === 'over') msg = 'Partita finita · NUOVA PARTITA dal menu';
+    else if (gameType === 'online' && S.phase === 'play') msg = S.current === myIdx ? 'Tocca a te!' : 'Turno dell\'avversario';
+    chalkTxt(msg, w / 2, h - 50, 34, '#ff9bd0', 'center', 700);
+  });
+}
+
+/* =========================================================
+   FISICA DEL VOLO
+   gravità + resistenza aerodinamica + coppia stabilizzante delle alette
+   (la freccetta si allinea alla velocità) + smorzamento + rollio libero
+   ========================================================= */
+const G = 9.81;
+const K_DRAG = 0.012;     // 0.5·ρ·Cd·A / m  (1/m)
+const K_VANE = 18;        // rigidezza "a banderuola" (1/m²)
+const K_DAMP = 2.4;       // smorzamento del beccheggio (1/m)
+const H_STEP = 1 / 240;
+const AX = new V3(0, 0, -1);
+const _a = new V3(), _t = new V3(), _w = new V3(), _dq = new Q4(), _tip = new V3(), _prevTip = new V3();
+const darts = [];
+let dartCounter = 0;
+const pending = new Set();
+
+function dartAxis(d, out) { return out.copy(AX).applyQuaternion(d.q); }
+function physStep(d, h) {
+  const v = d.v, sp = v.length();
+  dartAxis(d, _a);
+  _prevTip.copy(d.p).addScaledVector(_a, TIP);
+  // forze
+  v.y -= G * h;
+  v.addScaledVector(v, -K_DRAG * sp * h);
+  // rotazione
+  if (sp > 0.3) {
+    _t.crossVectors(_a, _w.copy(v).divideScalar(sp)).multiplyScalar(K_VANE * sp * sp);
+    d.w.addScaledVector(_t, h);
+    const roll = _a.dot(d.w);
+    _w.copy(_a).multiplyScalar(roll);
+    d.w.sub(_w).multiplyScalar(Math.max(0, 1 - K_DAMP * sp * h)).add(_w.multiplyScalar(1 - 0.3 * h));
+  }
+  const wl = d.w.length();
+  if (wl > 1e-6) { _dq.setFromAxisAngle(_w.copy(d.w).divideScalar(wl), wl * h); d.q.premultiply(_dq).normalize(); }
+  d.p.addScaledVector(v, h);
+  dartAxis(d, _a);
+  _tip.copy(d.p).addScaledVector(_a, TIP);
+  collide(d);
+}
+function collide(d) {
+  if (d.state !== 'flying') return;
+  // piano del bersaglio
+  const bz = boardZ;
+  if (_prevTip.z > bz && _tip.z <= bz) {
+    const f = (_prevTip.z - bz) / (_prevTip.z - _tip.z);
+    const hit = new V3().lerpVectors(_prevTip, _tip, f);
+    const x = hit.x, y = hit.y - boardY, r = Math.hypot(x, y);
+    if (r <= R_BOARD) {
+      const res = scoreAt(x, y);
+      const cosA = -_a.z, vn = -d.v.z, sp = d.v.length();
+      const wireBounce = nearWire(x, y) && Math.random() < 0.45 && cosA < 0.97;
+      if (cosA > 0.34 && vn > 2.0 && !wireBounce) return stick(d, hit, res, sp);
+      return bounce(d, hit, wireBounce ? 'wire' : 'board');
+    }
+  }
+  // mobiletto / muro
+  const wz = bz - 0.04;
+  if (_prevTip.z > wz && _tip.z <= wz) return bounce(d, _tip.clone(), 'wall');
+  if (d.p.y < 0.01) return toFloor(d);
+  if (Math.abs(d.p.x) > 3.45 || d.p.y > 3.35 || d.p.z > 2.95) { d.v.multiplyScalar(-0.2); d.w.set(rand(-20, 20), rand(-20, 20), rand(-20, 20)); if (!d.result) d.result = MISS('FUORI'); }
+}
+const MISS = (label) => ({ value: 0, short: '0', label, kind: 'miss' });
+function scoreAt(x, y) {
+  const r = Math.hypot(x, y);
+  if (r <= R_DB) return { value: 50, short: '50', label: 'CENTRO! 50', kind: 'bull50', r };
+  if (r <= R_SB) return { value: 25, short: '25', label: 'BULL 25', kind: 'bull25', r };
+  if (r > R_DO) return { ...MISS('FUORI'), r };
+  const ang = Math.atan2(y, x) * 180 / Math.PI;
+  const idx = ((Math.round((90 - ang) / 18) % 20) + 20) % 20, n = ORDER[idx];
+  if (r >= R_TI && r <= R_TO) return { value: n * 3, short: 'T' + n, label: 'TRIPLO ' + n, kind: 'triple', idx, r };
+  if (r >= R_DI) return { value: n * 2, short: 'D' + n, label: 'DOPPIO ' + n, kind: 'double', idx, r };
+  return { value: n, short: String(n), label: String(n), kind: 'single', idx, r };
+}
+function nearWire(x, y) {
+  const r = Math.hypot(x, y), W = 0.0011;
+  if (r > R_DO + W) return false;
+  for (const rr_ of [R_SB, R_TI, R_TO, R_DI, R_DO]) if (Math.abs(r - rr_) < W) return true;
+  if (r < R_SB) return false;
+  const ang = Math.atan2(y, x) * 180 / Math.PI;
+  const off = (((90 - ang - 9) % 18) + 18) % 18;
+  const dist = Math.min(off, 18 - off) * Math.PI / 180 * r;
+  return dist < W;
+}
+function stick(d, hit, res, sp) {
+  dartAxis(d, _a);
+  const pen = clamp(0.006 + sp * 0.0018, 0.008, 0.025);
+  d.tipPos = hit.clone().addScaledVector(_a, pen);
+  d.p.copy(d.tipPos).addScaledVector(_a, -TIP);
+  d.v.set(0, 0, 0); d.w.set(0, 0, 0);
+  d.state = 'stuck'; d.q0 = d.q.clone(); d.stuckT = 0;
+  d.wobAxis = new V3().crossVectors(_a, new V3(rand(-1, 1), rand(-1, 1), rand(-1, 1))).normalize();
+  d.wobAmp = clamp(sp * 0.012, 0.02, 0.12);
+  d.result = d.result || res;
+  d.impact = { kind: 'stick', sp };
+  finishDart(d);
+}
+function bounce(d, hit, what) {
+  d.v.z = Math.abs(d.v.z) * (what === 'wall' ? 0.15 : 0.22); d.v.x *= 0.3; d.v.y = d.v.y * 0.3 + rand(-0.2, 0.3);
+  d.w.set(rand(-25, 25), rand(-25, 25), rand(-10, 10));
+  d.p.z = Math.max(d.p.z, hit.z + TIP * 0.3);
+  d.state = 'falling';
+  d.result = d.result || MISS(what === 'wall' ? 'FUORI' : 'RIMBALZO!');
+  d.impact = { kind: what };
+  finishDart(d);
+}
+function toFloor(d) {
+  dartAxis(d, _a);
+  const dir = new V3(_a.x, 0, _a.z); if (dir.lengthSq() < 1e-4) dir.set(0, 0, -1); dir.normalize();
+  d.q.setFromUnitVectors(AX, dir); d.q.multiply(new Q4().setFromAxisAngle(AX, rand(0, 6.28)));
+  d.p.y = 0.006; d.v.set(0, 0, 0); d.w.set(0, 0, 0);
+  const wasFalling = d.state === 'falling';
+  d.state = 'floor';
+  if (!wasFalling) { d.result = d.result || MISS('FUORI'); d.impact = { kind: 'floor' }; finishDart(d); }
+  else if (d.visualOnly || d.local) SFX.floor();
+}
+
+/* Fine volo: effetti + punteggio */
+function landEffects(d) {
+  const res = d.result, imp = d.impact || {};
+  if (imp.kind === 'stick') {
+    SFX.thunk(clamp(imp.sp / 8, 0.4, 1));
+    highlightSegment(res);
+    const pos = new V3(d.tipPos.x, d.tipPos.y + 0.09, boardZ + 0.15);
+    const color = res.kind === 'bull50' ? '#ffd23f' : res.kind === 'triple' ? '#7dff7a' : res.kind === 'double' ? '#5fd4ff' : '#ffffff';
+    popup(pos, res.label + (res.kind === 'triple' || res.kind === 'double' ? ' = ' + res.value : ''), color);
+    if (res.kind === 'bull50') { SFX.bell(); burst(d.tipPos, 0xffd23f, 120, 2); say('Centro!'); }
+    else if (res.kind === 'bull25') { burst(d.tipPos, 0x7dff7a, 50, 1.2); }
+    else if (res.kind === 'triple' && res.value >= 51) burst(d.tipPos, 0x7dff7a, 50, 1.2);
+  } else if (imp.kind === 'wire') { SFX.wire(); popup(new V3(d.p.x, d.p.y + 0.12, boardZ + 0.2), 'RIMBALZO SUL FILO!', '#ff9a3c'); }
+  else if (imp.kind === 'board') { SFX.wall(); popup(new V3(d.p.x, d.p.y + 0.12, boardZ + 0.2), 'RIMBALZATA!', '#ff9a3c'); }
+  else if (imp.kind === 'wall') { SFX.wall(); popup(new V3(d.p.x, d.p.y + 0.12, boardZ + 0.2), 'FUORI', '#ff4d5e'); }
+  else { SFX.floor(); popup(new V3(d.p.x, Math.max(d.p.y, 0.3) + 0.1, d.p.z), 'FUORI', '#ff4d5e'); }
+}
+function finishDart(d) {
+  if (d.finished) return; d.finished = true;
+  if (d.visualOnly) return;              // replica di un tiro remoto: aspetta il messaggio "land"
+  landEffects(d);
+  if (d.practice) { practiceLanded++; return; }
+  const res = d.result;
+  if (isAuthority()) { applyDart(d.owner, { id: d.id, short: res.short, value: res.value }); pending.delete(d.id); }
+  else Net.send({ t: 'land', id: d.id, owner: d.owner, res: { short: res.short, value: res.value, label: res.label, kind: res.kind, idx: res.idx, r: res.r }, imp: d.impact, p: d.p.toArray(), q: d.q.toArray(), tip: d.tipPos ? d.tipPos.toArray() : null, state: d.state });
+  if (gameType === 'online' && Net.role === 'host') Net.send({ t: 'land', id: d.id, owner: d.owner, res: { short: res.short, value: res.value, label: res.label, kind: res.kind, idx: res.idx, r: res.r }, imp: d.impact, p: d.p.toArray(), q: d.q.toArray(), tip: d.tipPos ? d.tipPos.toArray() : null, state: d.state });
+}
+
+/* Scia */
+const TRAIL_N = 26;
+function makeTrail(owner) {
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(TRAIL_N * 3), 3));
+  const cols = new Float32Array(TRAIL_N * 3); const c = new THREE.Color(PCOLH[owner]);
+  for (let i = 0; i < TRAIL_N; i++) { const k = 1 - i / TRAIL_N; cols.set([c.r * k, c.g * k, c.b * k], i * 3); }
+  g.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+  const l = new THREE.Line(g, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+  l.frustumCulled = false; l.visible = false; scene.add(l); return l;
+}
+function createDart(owner, opts = {}) {
+  const d = { id: opts.id ?? (myIdx * 1e6 + (++dartCounter)), owner, mesh: makeDart(owner), trail: makeTrail(owner), p: new V3(), v: new V3(), q: new Q4(), w: new V3(),
+    state: 'held', acc: 0, age: 0, finished: false, result: null, local: !opts.visualOnly, visualOnly: !!opts.visualOnly, offset: opts.offset || new V3(), startZ: 0, fade: -1, practice: !!opts.practice };
+  scene.add(d.mesh); darts.push(d); return d;
+}
+function removeDart(d) { scene.remove(d.mesh, d.trail); d.trail.geometry.dispose(); darts.splice(darts.indexOf(d), 1); }
+function clearBoardDarts() { darts.forEach(d => { if (d.state !== 'held' && d.fade < 0) d.fade = 0.6; }); }
+function launch(d, v, w) {
+  d.v.copy(v); d.w.copy(w); d.state = 'flying'; d.age = 0; d.acc = 0; d.startZ = d.p.z;
+  d.trail.visible = true; const pa = d.trail.geometry.attributes.position; for (let i = 0; i < TRAIL_N; i++) pa.setXYZ(i, d.p.x, d.p.y, d.p.z); pa.needsUpdate = true;
+  SFX.whoosh(clamp(v.length() / 8, 0.3, 1.2));
+  if (!d.visualOnly && !d.practice) pending.add(d.id);
+  if (!d.visualOnly && gameType === 'online' && Net.connected) Net.send({ t: 'throw', id: d.id, owner: d.owner, p: d.p.toArray(), v: v.toArray(), q: d.q.toArray(), w: w.toArray(), practice: d.practice });
+}
+
+/* =========================================================
+   RETE (WebRTC peer-to-peer con PeerJS)
+   ========================================================= */
+const Net = { role: null, conn: null, peer: null, connected: false, code: '',
+  send(o) { if (this.connected && this.conn) try { this.conn.send(o); } catch (e) {} } };
+const netStatus = document.getElementById('netStatus');
+const status = (t, c = '#ffd23f') => { netStatus.textContent = t; netStatus.style.color = c; };
+function loadPeer() {
+  return new Promise((res, rej) => {
+    if (window.Peer) return res();
+    const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
+    s.onload = res; s.onerror = () => rej(new Error('impossibile caricare la libreria di rete')); document.head.appendChild(s);
+  });
+}
+const PREFIX = 'odvr-freccette-';
+function attachConn(c) {
+  c.on('open', () => { Net.conn = c; Net.connected = true; onConnected(); });
+  c.on('data', onData);
+  c.on('close', onDisconnected);
+  c.on('error', () => onDisconnected());
+}
+function testConn() {            // modalità di prova: ?test=bc (due schede dello stesso browser)
+  const ch = new BroadcastChannel('odvr-darts-test'), h = {};
+  const c = { send: o => ch.postMessage(o), on: (e, f) => { h[e] = f; }, close() {} };
+  ch.onmessage = e => { if (e.data === '__hello') { if (!Net.connected) { ch.postMessage('__hello'); h.open && h.open(); } return; } h.data && h.data(e.data); };
+  setTimeout(() => ch.postMessage('__hello'), 300);
+  return c;
+}
+const TEST = new URLSearchParams(location.search).get('test') === 'bc';
+async function hostGame() {
+  initAudio(); resetNet();
+  gameType = 'online'; myIdx = 0; Net.role = 'host';
+  if (TEST) { Net.code = 'TEST'; attachConn(testConn()); newGame(); status('Modalità prova'); return; }
+  status('Creo la partita…');
+  try { await loadPeer(); } catch (e) { status('Errore: ' + e.message, '#ff6b6b'); return; }
+  const tryId = () => {
+    const code = String(1000 + Math.floor(Math.random() * 9000));
+    const peer = new Peer(PREFIX + code);
+    peer.on('open', () => { Net.peer = peer; Net.code = code; status('Codice partita: ' + code + ' · in attesa del Giocatore 2…'); newGame(); });
+    peer.on('error', e => { if (e.type === 'unavailable-id') { peer.destroy(); tryId(); } else status('Errore di rete: ' + e.type, '#ff6b6b'); });
+    peer.on('connection', c => { if (Net.connected) { c.on('open', () => c.close()); return; } attachConn(c); });
+    peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) {} });
+  };
+  tryId();
+}
+async function joinGame(code) {
+  initAudio(); resetNet();
+  if (!/^\d{4}$/.test(code) && !TEST) { status('Inserisci il codice di 4 cifre', '#ff6b6b'); return; }
+  gameType = 'online'; myIdx = 1; Net.role = 'guest'; Net.code = code;
+  if (TEST) { attachConn(testConn()); status('Modalità prova: collegamento…'); return; }
+  status('Mi collego alla partita ' + code + '…');
+  try { await loadPeer(); } catch (e) { status('Errore: ' + e.message, '#ff6b6b'); return; }
+  const peer = new Peer(); Net.peer = peer;
+  peer.on('open', () => attachConn(peer.connect(PREFIX + code, { reliable: true })));
+  peer.on('error', e => status(e.type === 'peer-unavailable' ? 'Codice non trovato: controlla il numero' : 'Errore di rete: ' + e.type, '#ff6b6b'));
+}
+function resetNet() { try { Net.conn && Net.conn.close(); Net.peer && Net.peer.destroy(); } catch (e) {} Object.assign(Net, { role: null, conn: null, peer: null, connected: false, code: '' }); remote.root.visible = false; }
+function onConnected() {
+  if (Net.role === 'host') { status('Giocatore 2 connesso! Si gioca.', '#7dff7a'); newGame(); showBanner('GIOCATORE 2 CONNESSO!', PCOL[1], 2.5); }
+  else { status('Connesso alla partita! Sei il Giocatore 2.', '#7dff7a'); Net.send({ t: 'hello' }); }
+  remote.root.visible = true; SFX.turn(); minimizeLobby();
+}
+function onDisconnected() {
+  if (!Net.connected) return;
+  Net.connected = false; remote.root.visible = false;
+  status('Connessione persa: si continua da soli.', '#ff6b6b');
+  showBanner('AVVERSARIO DISCONNESSO', '#ff4d5e', 3);
+  gameType = 'solo'; myIdx = 0; Net.role = null; setLobbySel('solo'); newGame();
+}
+function onData(m) {
+  if (!m || typeof m !== 'object') return;
+  switch (m.t) {
+    case 'hello': if (Net.role === 'host') Net.send({ t: 'state', s: S }); break;
+    case 'state': if (Net.role === 'guest') { Object.assign(S, m.s); onState(); } break;
+    case 'pose': remote.target = m; break;
+    case 'throw': {
+      const off = remoteOffset();
+      const d = createDart(m.owner, { id: m.id, visualOnly: true, offset: off, practice: m.practice });
+      d.p.fromArray(m.p); d.q.fromArray(m.q); launch(d, new V3().fromArray(m.v), new V3().fromArray(m.w));
+      remote.holding = false;
+      break;
+    }
+    case 'land': {
+      let d = darts.find(x => x.id === m.id);
+      if (!d) { d = createDart(m.owner, { id: m.id, visualOnly: true }); d.p.fromArray(m.p); }
+      d.remoteLand = m; d.remoteLandT = 0;
+      break;
+    }
+  }
+}
+function applyRemoteLand(d) {
+  const m = d.remoteLand; d.remoteLand = null;
+  d.p.fromArray(m.p); d.q.fromArray(m.q); d.offset.set(0, 0, 0);
+  d.state = m.state; d.finished = true; d.trail.visible = false;
+  d.result = m.res; d.impact = m.imp;
+  if (m.tip) { d.tipPos = new V3().fromArray(m.tip); d.q0 = d.q.clone(); d.stuckT = 0; d.wobAxis = new V3(1, 0, 0); d.wobAmp = 0.06; }
+  if (m.state === 'falling') { d.v.set(0, -0.5, 0.3); d.w.set(rand(-20, 20), rand(-20, 20), 0); }
+  landEffects(d);
+  if (!d.practice && Net.role === 'host' && m.owner === 1) applyDart(1, { id: m.id, short: m.res.short, value: m.res.value });
+}
+const remoteOffset = () => new V3(myIdx === 0 ? 0.85 : -0.85, 0, 0.15);
+
+/* ---------- AVATAR DELL'AVVERSARIO ---------- */
+function makeAvatar(owner) {
+  const root = new THREE.Group(); root.visible = false; scene.add(root);
+  const colr = PCOLH[owner];
+  const head = new THREE.Group(); root.add(head);
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.1, 24, 16), new THREE.MeshStandardMaterial({ color: colr, roughness: 0.5 })); skull.scale.set(1, 1.12, 1.05); head.add(skull);
+  const visor = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.09, 0.08), new THREE.MeshStandardMaterial({ color: 0x111111, metalness: 0.6, roughness: 0.15 })); visor.position.set(0, 0.01, -0.08); head.add(visor);
+  const strip = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.012), new THREE.MeshBasicMaterial({ color: colr, toneMapped: false })); strip.position.set(0, 0.01, -0.121); strip.rotation.y = Math.PI; head.add(strip);
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.45, 6, 16), new THREE.MeshStandardMaterial({ color: colr, roughness: 0.7 })); root.add(body);
+  const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTex(512, 128, (c, w, h) => { c.font = `800 60px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = PCOL[owner]; c.shadowColor = '#000'; c.shadowBlur = 10; c.fillText('GIOCATORE ' + (owner + 1), w / 2, h / 2); }), transparent: true, depthWrite: false }));
+  tag.scale.set(0.5, 0.125, 1); root.add(tag);
+  const hands = [0, 1].map(() => { const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.SphereGeometry(0.035, 16, 12), new THREE.MeshStandardMaterial({ color: 0xf1c9a5, roughness: 0.7 }))); const dd = makeDart(owner); dd.position.z = -0.05; dd.visible = false; g.add(dd); g.userData.dart = dd; root.add(g); return g; });
+  return { root, head, body, tag, hands, target: null, holding: false };
+}
+let remote = makeAvatar(1);
+function ensureRemoteAvatar() { const want = myIdx === 0 ? 1 : 0; if (remote.owner !== want) { const tg = remote.target, vis = remote.root.visible; scene.remove(remote.root); remote = makeAvatar(want); remote.owner = want; remote.target = tg; remote.root.visible = vis; } }
+remote.owner = 1;
+function updateRemote(dt) {
+  if (!remote.root.visible || !remote.target) return;
+  ensureRemoteAvatar(); remote.root.visible = Net.connected;
+  const m = remote.target, off = remoteOffset(), k = damp(14, dt);
+  remote.head.position.lerp(tmp.fromArray(m.h, 0).add(off), k);
+  remote.head.quaternion.slerp(tmpQ.fromArray(m.h, 3), k);
+  const e = new THREE.Euler().setFromQuaternion(remote.head.quaternion, 'YXZ');
+  remote.body.position.set(remote.head.position.x - Math.sin(e.y) * 0.05, remote.head.position.y - 0.5, remote.head.position.z + Math.cos(e.y) * 0.05);
+  remote.body.rotation.y = e.y;
+  remote.tag.position.copy(remote.head.position).y += 0.22;
+  m.c.forEach((c, i) => {
+    const hnd = remote.hands[i]; hnd.visible = !!c;
+    if (c) { hnd.position.lerp(tmp.fromArray(c, 0).add(off), k); hnd.quaternion.slerp(tmpQ.fromArray(c, 3), k); hnd.userData.dart.visible = !!(m.held && m.held[i]); }
+  });
+}
+
+/* =========================================================
+   CONTROLLER: presa e lancio
+   ========================================================= */
+const controllers = [];
+const tmp = new V3(), tmp2 = new V3(), tmpQ = new Q4(), rayO = new V3(), rayD = new V3();
+function pulse(c, i, ms) { try { const a = c && c.userData.input && c.userData.input.gamepad && c.userData.input.gamepad.hapticActuators; if (a && a[0]) a[0].pulse(i, ms); } catch (e) {} }
+for (let i = 0; i < 2; i++) {
+  const c = renderer.xr.getController(i);
+  c.userData = { connected: false, input: null, hover: null, dart: null, btn: null, hist: [] };
+  const hand = new THREE.Mesh(new THREE.SphereGeometry(0.03, 16, 12), new THREE.MeshStandardMaterial({ color: 0xf1c9a5, roughness: 0.7 })); hand.position.z = 0.03; c.add(hand);
+  const rg = new THREE.BufferGeometry().setFromPoints([new V3(), new V3(0, 0, -1)]);
+  rg.setAttribute('color', new THREE.Float32BufferAttribute([1, 1, 1, 0.4, 0.1, 0.3], 3));
+  const ray = new THREE.Line(rg, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+  ray.visible = false; c.add(ray);
+  const dot = new THREE.Mesh(new THREE.SphereGeometry(0.01, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false })); dot.visible = false; c.add(dot);
+  Object.assign(c.userData, { ray, dot });
+  c.addEventListener('connected', e => { c.userData.connected = true; c.userData.input = e.data; });
+  c.addEventListener('disconnected', () => { c.userData.connected = false; c.userData.input = null; });
+  c.addEventListener('selectstart', () => press(c, 'select'));
+  c.addEventListener('selectend', () => release(c, 'select'));
+  c.addEventListener('squeezestart', () => press(c, 'squeeze'));
+  c.addEventListener('squeezeend', () => release(c, 'squeeze'));
+  scene.add(c); controllers.push(c);
+}
+function ctrlPose(c) { c.updateMatrixWorld(true); rayO.setFromMatrixPosition(c.matrixWorld); c.getWorldQuaternion(tmpQ); rayD.set(0, 0, -1).applyQuaternion(tmpQ); }
+let practiceLanded = 0;
+function heldCount() { return controllers.filter(c => c.userData.dart).length; }
+function myDartsUsed() { return S.turnDarts.length + pending.size + heldCount(); }
+function canPick() {
+  if (S.phase === 'waiting') return darts.filter(d => d.practice && d.fade < 0).length + heldCount() < 3;
+  if (S.phase !== 'play') return false;
+  if (gameType === 'online' && S.current !== myIdx) return false;
+  return myDartsUsed() < 3;
+}
+const currentOwner = () => gameType === 'online' ? myIdx : (S.nPlayers === 1 ? 0 : S.current);
+function press(c, btn) {
+  initAudio(); dismissWelcome();
+  const u = c.userData; if (u.dart) return;
+  if (u.hover && btn === 'select') { SFX.click(); pulse(c, 0.4, 30); u.hover.userData.action(); return; }
+  if (!canPick()) { if (S.phase === 'play' && gameType === 'online' && S.current !== myIdx) showBanner('ASPETTA IL TUO TURNO', '#ff9bd0', 1.4); return; }
+  const d = createDart(currentOwner(), { practice: S.phase === 'waiting' });
+  u.dart = d; u.btn = btn; u.hist = [];
+  ctrlPose(c); d.p.copy(rayO).addScaledVector(rayD, 0.05); d.q.copy(tmpQ);
+  SFX.pick(); pulse(c, 0.3, 30);
+}
+function release(c, btn) {
+  const u = c.userData, d = u.dart;
+  if (!d || u.btn !== btn) return;
+  u.dart = null;
+  const { v, w } = releaseVelocity(u.hist);
+  if (v.length() < 1.0) { removeDart(d); return; }   // movimento troppo lento: la freccetta resta in mano (non conta)
+  launch(d, v, w);
+  pulse(c, 0.25, 25);
+}
+/* Velocità di rilascio: regressione lineare sugli ultimi ~55 ms della traiettoria della mano
+   (include l'effetto della rotazione del polso), velocità angolare dal quaternione. */
+function releaseVelocity(hist) {
+  const v = new V3(), w = new V3();
+  if (hist.length < 3) return { v, w };
+  const tEnd = hist[hist.length - 1].t;
+  const S_ = hist.filter(s => tEnd - s.t <= 0.055);
+  const win = S_.length >= 3 ? S_ : hist.slice(-3);
+  const n = win.length; let tm = 0; const pm = new V3();
+  win.forEach(s => { tm += s.t; pm.add(s.p); }); tm /= n; pm.divideScalar(n);
+  let den = 0; win.forEach(s => { const dt = s.t - tm; den += dt * dt; v.addScaledVector(tmp.copy(s.p).sub(pm), dt); });
+  if (den > 1e-9) v.divideScalar(den); else v.set(0, 0, 0);
+  if (v.length() > 20) v.setLength(20);
+  const a = win[0], b = win[n - 1], dt = Math.max(b.t - a.t, 1e-3);
+  const dq = b.q.clone().multiply(a.q.clone().invert()); if (dq.w < 0) { dq.x *= -1; dq.y *= -1; dq.z *= -1; dq.w *= -1; }
+  const ang = 2 * Math.acos(clamp(dq.w, -1, 1)), s = Math.sqrt(Math.max(1 - dq.w * dq.w, 0));
+  if (s > 1e-5) w.set(dq.x / s, dq.y / s, dq.z / s).multiplyScalar(ang / dt);
+  if (w.length() > 40) w.setLength(40);
+  return { v, w };
+}
+
+/* ---------- MENU ---------- */
+const menu = new THREE.Group(); menu.position.set(-0.95, 1.15, -0.4); menu.lookAt(0, 1.15, 0.4); scene.add(menu);
+const menuBg = new Panel(0.7, 0.8, 700, 800);
+menu.add(menuBg.mesh);
+function drawMenuBg() {
+  menuBg.draw((c, w, h) => {
+    card(c, w, h, '#ff4fa3'); c.textAlign = 'center'; c.textBaseline = 'middle';
+    const g = c.createLinearGradient(150, 0, w - 150, 0); g.addColorStop(0, '#ff7ac0'); g.addColorStop(1, '#ffb35c');
+    c.fillStyle = g; c.font = `900 66px ${FONT}`; c.fillText('FRECCETTE', w / 2, 72);
+    c.fillStyle = '#ffd23f'; c.font = `600 30px ${FONT}`; c.fillText('Open Day · ' + NOME_SCUOLA, w / 2, 122);
+    c.fillStyle = '#c9d4ff'; c.font = `26px ${FONT}`;
+    if (gameType === 'online' && Net.role === 'guest') { c.fillStyle = '#ff9bd0'; c.fillText('Le opzioni le sceglie il Giocatore 1', w / 2, 715); }
+    else { c.fillText('Tieni premuto il grilletto, lancia', w / 2, 705); c.fillText('con il braccio e rilascia!', w / 2, 742); }
+  });
+}
+const buttons = [];
+function makeButton(label, action, cols) {
+  const W = 560, H = 96, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d'), tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  const b = { label, hover: false, disabled: false };
+  b.redraw = () => {
+    ctx.clearRect(0, 0, W, H);
+    const g = ctx.createLinearGradient(0, 0, W, 0);
+    g.addColorStop(0, b.disabled ? '#444' : b.hover ? '#ffd23f' : cols[0]); g.addColorStop(1, b.disabled ? '#333' : b.hover ? '#ff7a1a' : cols[1]);
+    rr(ctx, 5, 5, W - 10, H - 10, 40); ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = b.hover && !b.disabled ? '#fff' : 'rgba(255,255,255,0.4)'; ctx.stroke();
+    ctx.fillStyle = b.disabled ? '#999' : '#fff'; ctx.font = `800 ${b.label.length > 24 ? 30 : 35}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(b.label, W / 2, H / 2 + 2);
+    tex.needsUpdate = true;
+  };
+  b.setLabel = l => { if (l !== b.label) { b.label = l; b.redraw(); } };
+  b.setHover = h => { if (h !== b.hover) { b.hover = h; b.redraw(); } };
+  b.setDisabled = v => { if (v !== b.disabled) { b.disabled = v; b.redraw(); } };
+  b.mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.096), new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false }));
+  b.mesh.userData = { action: () => { if (b.disabled) { showBanner('SCEGLIE IL GIOCATORE 1', '#ff9bd0', 1.5); return; } action(); } };
+  b.redraw(); buttons.push(b); return b;
+}
+const bNew = makeButton('NUOVA PARTITA', () => newGame(), ['#ff4fa3', '#ff2f6a']);
+const bMode = makeButton('GIOCO: SFIDA 5 TURNI', () => { S.mode = S.mode === 'turni' ? '301' : 'turni'; newGame(); }, ['#ff9a1a', '#ff5a14']);
+const bPlayers = makeButton('GIOCATORI: 1', () => { gameType = gameType === 'solo' ? 'local2' : 'solo'; setLobbySel(gameType); newGame(); }, ['#1f7bff', '#00c2ff']);
+const bDist = makeButton('DISTANZA', () => { S.dist = S.dist === 'pro' ? 'junior' : 'pro'; newGame(); }, ['#5a4bff', '#9b5cff']);
+buttons.forEach((b, i) => { b.mesh.position.set(0, 0.2 - i * 0.12, 0.006); menu.add(b.mesh); });
+function updateMenuLabels() {
+  const guest = gameType === 'online' && Net.role === 'guest';
+  bMode.setLabel('GIOCO: ' + (S.mode === 'turni' ? 'SFIDA 5 TURNI' : '301'));
+  bPlayers.setLabel(gameType === 'online' ? 'ONLINE · DUE VISORI' : 'GIOCATORI: ' + (gameType === 'solo' ? '1' : '2 (STESSO VISORE)'));
+  bDist.setLabel('DISTANZA: ' + DIST[S.dist].label);
+  [bNew, bMode, bDist].forEach(b => b.setDisabled(guest));
+  bPlayers.setDisabled(gameType === 'online');
+  drawMenuBg();
+}
+
+/* Portafreccette accanto alla mano destra */
+const holder = new THREE.Group(); holder.position.set(0.42, 0, -0.2); scene.add(holder);
+const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.07, 0.98, 20), new THREE.MeshStandardMaterial({ color: 0x2a1c12, roughness: 0.5 })); stand.position.y = 0.49; holder.add(stand);
+const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.045, 0.06, 20, 1, true), new THREE.MeshStandardMaterial({ color: 0x8a5a2b, side: THREE.DoubleSide, metalness: 0.3, roughness: 0.4 })); cup.position.y = 1.0; holder.add(cup);
+const holderDarts = [0, 1].map(o => [0, 1, 2].map(k => { const d = makeDart(o); d.rotation.x = -Math.PI / 2; d.position.set((k - 1) * 0.022, 1.06, 0); d.visible = false; holder.add(d); return d; }));
+
+/* ---------- BENVENUTO ---------- */
+const welcome = new Panel(1.3, 0.72, 1300, 720);
+welcome.draw((c, w, h) => {
+  card(c, w, h, '#ff4fa3'); c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillStyle = '#ff7ac0'; c.font = `900 88px ${FONT}`; c.fillText('Pronto a lanciare?', w / 2, 100);
+  c.fillStyle = '#fff'; c.font = `38px ${FONT}`;
+  c.fillText('1. Tieni premuto il GRILLETTO: la freccetta è in mano', w / 2, 220);
+  c.fillText('2. Porta la mano indietro e lancia con il braccio,', w / 2, 285);
+  c.fillText('   come una freccetta vera (punta verso il bersaglio)', w / 2, 335);
+  c.fillText('3. RILASCIA il grilletto durante il movimento in avanti', w / 2, 400);
+  c.fillStyle = '#ffd23f'; c.font = `700 36px ${FONT}`; c.fillText('Forza e direzione dipendono solo dal tuo braccio!', w / 2, 495);
+  c.fillStyle = '#8f9bc9'; c.font = `30px ${FONT}`; c.fillText('Premi il grilletto per iniziare · Menu a sinistra', w / 2, 620);
+});
+welcome.mesh.position.set(0, 1.35, -1.0); scene.add(welcome.mesh);
+let welcomeT = 30;
+const dismissWelcome = () => { if (welcomeT > 0.8) welcomeT = 0.8; };
+
+/* ---------- LOBBY (pagina 2D) ---------- */
+const lobbyBtns = { solo: document.getElementById('bSolo'), local2: document.getElementById('bLocal') };
+function setLobbySel(k) { Object.entries(lobbyBtns).forEach(([key, b]) => b.classList.toggle('sel', key === k)); }
+function updateLobbyUI() { if (gameType === 'online') setLobbySel(null); }
+lobbyBtns.solo.onclick = () => { initAudio(); resetNet(); gameType = 'solo'; myIdx = 0; setLobbySel('solo'); status(''); newGame(); };
+lobbyBtns.local2.onclick = () => { initAudio(); resetNet(); gameType = 'local2'; myIdx = 0; setLobbySel('local2'); status(''); newGame(); };
+const lobbyEl = document.getElementById('lobby');
+lobbyEl.querySelector('h1').onclick = () => lobbyEl.classList.toggle('min');
+const minimizeLobby = () => setTimeout(() => lobbyEl.classList.add('min'), 1500);
+document.getElementById('bHost').onclick = () => hostGame();
+document.getElementById('bJoin').onclick = () => joinGame(document.getElementById('code').value.trim());
+const vrBtn = document.getElementById('enterVR');
+let session = null;
+if (navigator.xr) navigator.xr.isSessionSupported('immersive-vr').then(ok => { vrBtn.textContent = ok ? 'ENTRA IN REALTÀ VIRTUALE' : 'VR non disponibile · modalità computer'; vrBtn.disabled = !ok; }).catch(() => { vrBtn.textContent = 'VR non disponibile'; });
+else vrBtn.textContent = window.isSecureContext ? 'VR non disponibile · modalità computer' : 'Serve un indirizzo https per la VR';
+vrBtn.onclick = async () => {
+  initAudio(); pickVoice();
+  if (session) { session.end(); return; }
+  try {
+    const s = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'bounded-floor'] });
+    s.addEventListener('end', () => { session = null; vrBtn.textContent = 'ENTRA IN REALTÀ VIRTUALE'; controls.enabled = true; });
+    await renderer.xr.setSession(s); session = s; controls.enabled = false; vrBtn.textContent = 'ESCI DALLA VR';
+    welcomeT = 30; welcome.mesh.visible = true;
+  } catch (err) { vrBtn.textContent = 'Errore VR: ' + err.message; }
+};
+
+/* ---------- MOUSE (computer) ---------- */
+let charging = false, chargeT = 0, chargeStart = 0, desktopHover = null;
+const powerEl = document.getElementById('power'), markEl = document.getElementById('powerMark');
+const mouse = new THREE.Vector2(), raycaster = new THREE.Raycaster();
+const aimRing = new THREE.Mesh(new THREE.RingGeometry(0.006, 0.009, 24), new THREE.MeshBasicMaterial({ color: 0x7dff7a, transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false }));
+aimRing.position.z = 0.004; aimRing.visible = false; boardG.add(aimRing);
+const aimPlane = new THREE.Plane(new V3(0, 0, 1), 0), aimPoint = new V3();
+renderer.domElement.addEventListener('pointermove', e => {
+  if (renderer.xr.isPresenting) return;
+  mouse.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); raycaster.setFromCamera(mouse, camera);
+  const h = raycaster.intersectObjects(buttons.map(b => b.mesh), false); desktopHover = h.length ? h[0].object : null;
+  aimPlane.constant = -boardZ;
+  if (raycaster.ray.intersectPlane(aimPlane, aimPoint)) { aimRing.visible = !desktopHover; aimRing.position.set(aimPoint.x, aimPoint.y - boardY, 0.004); }
+  renderer.domElement.style.cursor = desktopHover ? 'pointer' : 'crosshair';
+});
+renderer.domElement.addEventListener('pointerdown', e => {
+  if (e.button !== 0 || renderer.xr.isPresenting) return;
+  initAudio(); dismissWelcome();
+  if (desktopHover) { SFX.click(); desktopHover.userData.action(); return; }
+  if (!canPick()) { if (gameType === 'online' && S.phase === 'play' && S.current !== myIdx) showBanner('ASPETTA IL TUO TURNO', '#ff9bd0', 1.4); return; }
+  charging = true; chargeT = 0; chargeStart = performance.now(); powerEl.style.display = 'block'; SFX.pick();
+});
+renderer.domElement.addEventListener('pointerup', e => {
+  if (e.button !== 0 || !charging) return;
+  charging = false; powerEl.style.display = 'none';
+  if (!canPick()) return;
+  chargeT = (performance.now() - chargeStart) / 1000;
+  const pw = 0.5 - 0.5 * Math.cos(chargeT * Math.PI * 1.4);
+  const d = createDart(currentOwner(), { practice: S.phase === 'waiting' });
+  camera.getWorldPosition(d.p); camera.getWorldQuaternion(tmpQ);
+  d.p.add(tmp.set(0.12, -0.1, -0.3).applyQuaternion(tmpQ));
+  const target = new V3(aimPoint.x + rand(-0.006, 0.006), aimPoint.y + rand(-0.006, 0.006), boardZ + TIP * 0.2);
+  const T = d.p.distanceTo(target) / 7.0;
+  const v = target.clone().sub(d.p).divideScalar(T); v.y += 0.5 * G * T; v.multiplyScalar(1.004 + (pw - 0.5) * 0.16);
+  d.q.setFromUnitVectors(AX, tmp.copy(v).normalize());
+  launch(d, v, new V3());
+});
+
+/* ---------- LOOP ---------- */
+const clock = new THREE.Clock();
+let poseT = 0;
+const camPos = new V3();
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime, now = performance.now() / 1000;
+  if (!renderer.xr.isPresenting) controls.update();
+  camera.getWorldPosition(camPos);
+  ocheGlow.material.opacity = 0.35 + Math.sin(t * 3) * 0.2;
+
+  // arbitro: fine turno
+  if (isAuthority() && S.phase === 'turnEnd') { turnEndT -= dt; if (turnEndT <= 0) nextTurn(); }
+  // allenamento in attesa del secondo giocatore
+  if (S.phase === 'waiting') {
+    const pr = darts.filter(d => d.practice && d.local && d.fade < 0);
+    if (pr.length >= 3 && pr.every(d => d.finished)) pr.forEach(d => d.fade = 1.8);
+  }
+
+  // controller
+  const hovered = new Set(), bm = buttons.map(b => b.mesh);
+  for (const c of controllers) {
+    const u = c.userData; u.hover = null; u.ray.visible = false; u.dot.visible = false;
+    if (!renderer.xr.isPresenting || !u.connected) continue;
+    ctrlPose(c);
+    if (u.dart) {
+      const d = u.dart; d.p.copy(rayO).addScaledVector(rayD, 0.05); d.q.copy(tmpQ);
+      u.hist.push({ p: d.p.clone(), q: d.q.clone(), t: now }); while (u.hist.length > 20) u.hist.shift();
+    } else {
+      raycaster.set(rayO, rayD); raycaster.far = 3;
+      const h = raycaster.intersectObjects(bm, false);
+      if (h.length) { u.hover = h[0].object; hovered.add(u.hover); u.ray.visible = true; u.ray.scale.z = h[0].distance; u.dot.visible = true; u.dot.position.z = -h[0].distance; }
+    }
+  }
+  if (desktopHover && !renderer.xr.isPresenting) hovered.add(desktopHover);
+  buttons.forEach(b => { b.setHover(hovered.has(b.mesh)); const s = b.hover ? 1.06 : 1; b.mesh.scale.lerp(tmp.set(s, s, 1), damp(12, dt)); });
+  if (charging) { chargeT = (performance.now() - chargeStart) / 1000; markEl.style.left = ((0.5 - 0.5 * Math.cos(chargeT * Math.PI * 1.4)) * 100) + '%'; }
+
+  // freccette
+  for (let i = darts.length - 1; i >= 0; i--) {
+    const d = darts[i];
+    if (d.state === 'flying' || d.state === 'falling') {
+      d.acc += dt; d.age += dt;
+      while (d.acc >= H_STEP && (d.state === 'flying' || d.state === 'falling')) {
+        d.acc -= H_STEP;
+        if (d.state === 'falling') { d.v.y -= G * H_STEP; d.p.addScaledVector(d.v, H_STEP); const wl = d.w.length(); if (wl > 1e-6) { _dq.setFromAxisAngle(_w.copy(d.w).divideScalar(wl), wl * H_STEP); d.q.premultiply(_dq); } if (d.p.y < 0.01) toFloor(d); }
+        else physStep(d, H_STEP);
+      }
+      if (d.state === 'flying' && d.age > 3) { d.result = d.result || MISS('FUORI'); d.state = 'falling'; d.impact = { kind: 'floor' }; finishDart(d); }
+      // scia
+      const pa = d.trail.geometry.attributes.position;
+      for (let k = TRAIL_N - 1; k > 0; k--) pa.setXYZ(k, pa.getX(k - 1), pa.getY(k - 1), pa.getZ(k - 1));
+      dartAxis(d, _a); const vis = visualPos(d, tmp2);
+      pa.setXYZ(0, vis.x + _a.x * -0.07, vis.y + _a.y * -0.07, vis.z + _a.z * -0.07); pa.needsUpdate = true;
+    } else if (d.trail.visible) {
+      const pa = d.trail.geometry.attributes.position;
+      for (let k = TRAIL_N - 1; k > 0; k--) pa.setXYZ(k, pa.getX(k - 1), pa.getY(k - 1), pa.getZ(k - 1)); pa.needsUpdate = true;
+      d.trailFade = (d.trailFade || 0) + dt; if (d.trailFade > 0.4) d.trail.visible = false;
+    }
+    if (d.state === 'stuck' && d.tipPos) {
+      d.stuckT += dt;
+      const ang = d.wobAmp * Math.exp(-7 * d.stuckT) * Math.sin(48 * d.stuckT);
+      d.q.copy(d.q0).premultiply(_dq.setFromAxisAngle(d.wobAxis, ang));
+      dartAxis(d, _a); d.p.copy(d.tipPos).addScaledVector(_a, -TIP);
+    }
+    if (d.remoteLand) { d.remoteLandT += dt; if (d.state !== 'flying' || d.remoteLandT > 0.5) applyRemoteLand(d); }
+    visualPos(d, d.mesh.position); d.mesh.quaternion.copy(d.q);
+    if (d.fade >= 0) { d.fade -= dt; d.mesh.scale.setScalar(Math.max(d.fade / 0.6, 0.001)); if (d.fade <= 0) { removeDart(d); continue; } }
+  }
+
+  // portafreccette
+  const owner = currentOwner(), left = S.phase === 'waiting' ? 3 - darts.filter(d => d.practice && d.local && d.fade < 0).length - heldCount() : (canShowHolder() ? 3 - myDartsUsed() : 0);
+  holderDarts.forEach((arr, o) => arr.forEach((dd, k) => dd.visible = o === owner && k < left));
+
+  // rete: invio posizione
+  if (gameType === 'online' && Net.connected && (poseT -= dt) <= 0) {
+    poseT = 0.05;
+    const r3 = a => a.map(x => Math.round(x * 1000) / 1000);
+    const hq = camera.getWorldQuaternion(new Q4());
+    const msg = { t: 'pose', h: r3([...camPos.toArray(), ...hq.toArray()]), c: [], held: [] };
+    if (renderer.xr.isPresenting) controllers.forEach(c => { if (c.userData.connected) { ctrlPose(c); msg.c.push(r3([...rayO.toArray(), ...tmpQ.toArray()])); msg.held.push(!!c.userData.dart); } else { msg.c.push(null); msg.held.push(false); } });
+    else { const hp = tmp.set(0.2, -0.25, -0.3).applyQuaternion(hq).add(camPos); msg.c = [null, r3([...hp.toArray(), ...hq.toArray()])]; msg.held = [false, charging]; }
+    Net.send(msg);
+  }
+  updateRemote(dt);
+
+  // effetti
+  for (let i = sparks.length - 1; i >= 0; i--) {
+    const s = sparks[i]; s.life -= dt * 1.2; const pa = s.pts.geometry.attributes.position;
+    for (let k = 0; k < s.V.length; k++) { const v = s.V[k]; v.multiplyScalar(0.96); v.y -= dt * 1.5; pa.setXYZ(k, pa.getX(k) + v.x * dt, pa.getY(k) + v.y * dt, pa.getZ(k) + v.z * dt); }
+    pa.needsUpdate = true; s.pts.material.opacity = Math.max(s.life, 0);
+    if (s.life <= 0) { scene.remove(s.pts); s.pts.geometry.dispose(); s.pts.material.dispose(); sparks.splice(i, 1); }
+  }
+  for (let i = 0; i < CONF_N; i++) {
+    const c = conf[i]; if (c.life <= 0) continue;
+    c.life -= dt; c.v.y = Math.max(c.v.y - 2 * dt, -0.8);
+    c.p.x += (c.v.x + Math.sin(t * 3 + i) * 0.25) * dt; c.p.y += c.v.y * dt; c.p.z += c.v.z * dt; c.r.x += c.w.x * dt; c.r.y += c.w.y * dt;
+    dummy.position.copy(c.p); dummy.rotation.copy(c.r); dummy.scale.setScalar(c.life > 0 && c.p.y > 0.01 ? 1 : 0); dummy.updateMatrix(); confetti.setMatrixAt(i, dummy.matrix);
+  }
+  dummy.scale.setScalar(1); confetti.instanceMatrix.needsUpdate = true;
+  for (let i = highlights.length - 1; i >= 0; i--) { const h = highlights[i]; h.life -= dt; h.m.material.opacity = clamp(h.life / 1.6, 0, 1) * (0.5 + 0.3 * Math.sin(t * 20)); if (h.life <= 0) { boardG.remove(h.m); h.m.geometry.dispose(); h.m.material.dispose(); highlights.splice(i, 1); } }
+  for (let i = pops.length - 1; i >= 0; i--) { const p = pops[i]; p.life -= dt; p.s.position.y += dt * 0.12; p.s.material.opacity = clamp(p.life, 0, 1); if (p.life <= 0) { scene.remove(p.s); p.s.material.dispose(); pops.splice(i, 1); } }
+  if (banner.mesh.visible) { bannerT -= dt; banner.mesh.scale.setScalar(Math.min(1, banner.mesh.scale.x + dt * 4)); banner.mesh.material.opacity = clamp(bannerT / 0.4, 0, 1); if (bannerT <= 0) banner.mesh.visible = false; }
+  if (welcomeT > 0) { welcomeT -= dt; welcome.mesh.material.opacity = Math.min(1, welcomeT / 0.8); if (welcomeT <= 0) welcome.mesh.visible = false; }
+
+  renderer.render(scene, camera);
+});
+function canShowHolder() { return S.phase === 'play' && (gameType !== 'online' || S.current === myIdx); }
+function visualPos(d, out) {
+  out.copy(d.p);
+  if (d.offset.lengthSq() > 0 && d.state === 'flying') { const f = clamp((d.startZ - d.p.z) / Math.max(d.startZ - boardZ, 0.1), 0, 1); out.addScaledVector(d.offset, 1 - f); }
+  else if (d.offset.lengthSq() > 0 && d.state === 'held') out.add(d.offset);
+  return out;
+}
+
+/* avvio */
+S.dist = 'pro'; applyDistance('pro'); newGame();
+window.__dartsDebug = { S, darts, Net, scoreAt, camera, boardG };
+</script>
+</body>
+</html>

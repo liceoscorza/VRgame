@@ -3,904 +3,134 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Open Day VR – Viaggio nel Sistema Solare</title>
+<title>Open Day VR – Scegli il gioco</title>
 <style>
-  html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff}
-  #ui{position:fixed;left:0;right:0;bottom:26px;display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none;text-align:center}
-  #ui h1{margin:0;font-size:22px;letter-spacing:.1em;text-shadow:0 0 14px #3cf}
-  #ui p{margin:0;font-size:14px;opacity:.8;max-width:680px;padding:0 16px}
-  #enterVR{pointer-events:auto;padding:16px 36px;font-size:18px;font-weight:800;letter-spacing:.06em;border:2px solid #7fe3ff;border-radius:40px;background:linear-gradient(90deg,#1aa3ff,#9b5cff);color:#fff;cursor:pointer;box-shadow:0 0 26px rgba(80,180,255,.6)}
-  #enterVR:disabled{opacity:.55;cursor:default}
-  #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:20px;letter-spacing:.05em}
+  /* ===== PERSONALIZZA: cambia il nome nel titolo qui sotto (cerca "Il nostro Istituto") ===== */
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff;background:#05060f}
+  body{background:radial-gradient(ellipse at 20% 0%,#1b1550 0%,transparent 55%),radial-gradient(ellipse at 90% 100%,#3a0f3a 0%,transparent 55%),#05060f;overflow-x:hidden}
+  #stars{position:fixed;inset:0;z-index:0;pointer-events:none}
+  main{position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:44px 24px 40px}
+  header{text-align:center;margin-bottom:38px}
+  .kicker{display:inline-block;padding:7px 16px;border-radius:30px;border:1px solid rgba(255,255,255,.25);font-size:14px;letter-spacing:.2em;color:#ffd27a;margin-bottom:16px}
+  h1{margin:0;font-size:clamp(34px,6vw,64px);font-weight:900;letter-spacing:.04em;line-height:1.05;background:linear-gradient(90deg,#5fe1ff,#ffffff 45%,#ff7ac0);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 22px rgba(95,225,255,.35))}
+  header p{margin:14px auto 0;max-width:640px;font-size:18px;color:#c9d4ff;line-height:1.5}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:26px}
+  .card{--c1:#1aa3ff;--c2:#9b5cff;position:relative;display:flex;flex-direction:column;text-decoration:none;color:#fff;border-radius:28px;overflow:hidden;background:rgba(14,18,44,.85);border:2px solid rgba(255,255,255,.12);transition:transform .25s,box-shadow .25s,border-color .25s;min-height:440px}
+  .card:hover,.card:focus-visible{transform:translateY(-8px) scale(1.02);border-color:var(--c1);box-shadow:0 0 0 2px var(--c1),0 18px 60px -10px var(--c1);outline:none}
+  .art{height:230px;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 60%,color-mix(in srgb,var(--c1) 35%,transparent),transparent 70%),linear-gradient(160deg,#0b0f2a,#151036)}
+  .art svg{width:190px;height:190px;filter:drop-shadow(0 10px 30px rgba(0,0,0,.5));transition:transform .5s}
+  .card:hover .art svg{transform:scale(1.08) rotate(-4deg)}
+  .body{padding:22px 24px 26px;display:flex;flex-direction:column;gap:12px;flex:1}
+  .card h2{margin:0;font-size:28px;font-weight:900;letter-spacing:.02em}
+  .card p{margin:0;color:#c9d4ff;font-size:16px;line-height:1.45;flex:1}
+  .tags{display:flex;flex-wrap:wrap;gap:8px}
+  .tag{font-size:13px;font-weight:700;padding:5px 11px;border-radius:20px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15)}
+  .play{margin-top:6px;text-align:center;font-weight:900;font-size:19px;letter-spacing:.08em;padding:15px;border-radius:40px;background:linear-gradient(90deg,var(--c1),var(--c2));box-shadow:0 0 24px -4px var(--c1)}
+  .solar{--c1:#1aa3ff;--c2:#9b5cff}
+  .basket{--c1:#ff7a1a;--c2:#ff2f6a}
+  .darts{--c1:#ff4fa3;--c2:#ff7a1a}
+  footer{margin-top:40px;text-align:center;color:#8f9bc9;font-size:15px;line-height:1.6}
+  footer b{color:#ffd27a}
 </style>
-<script type="importmap">
-{ "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
-} }
-</script>
 </head>
 <body>
-<div id="loading">Caricamento dell'universo…</div>
-<div id="ui">
-  <h1>VIAGGIO NEL SISTEMA SOLARE</h1>
-  <p>Sul computer: trascina per guardarti intorno e clicca su pianeti e pulsanti. Sul visore: premi il pulsante qui sotto.</p>
-  <button id="enterVR" disabled>Verifica del visore…</button>
-</div>
+<canvas id="stars"></canvas>
+<main>
+  <header>
+    <div class="kicker">OPEN DAY · REALTÀ VIRTUALE</div>
+    <h1>Il nostro Istituto</h1>
+    <p>Indossa il visore, scegli un'esperienza e preparati a vivere la scuola in un modo che non hai mai visto.</p>
+  </header>
 
-<script type="module">
-import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+  <section class="grid">
+    <a class="card solar" href="sistema-solare.html">
+      <div class="art">
+        <svg viewBox="0 0 200 200" aria-hidden="true">
+          <defs>
+            <radialGradient id="sg" cx="40%" cy="35%"><stop offset="0" stop-color="#fff6c0"/><stop offset=".5" stop-color="#ffb347"/><stop offset="1" stop-color="#e0661a"/></radialGradient>
+            <radialGradient id="pg" cx="35%" cy="35%"><stop offset="0" stop-color="#9fd8ff"/><stop offset="1" stop-color="#1b4fa0"/></radialGradient>
+            <clipPath id="cut"><path d="M100 100 L100 20 A80 80 0 1 1 20 100 Z"/></clipPath>
+          </defs>
+          <circle cx="100" cy="100" r="92" fill="#ffb347" opacity=".12"/>
+          <ellipse cx="100" cy="112" rx="96" ry="24" fill="none" stroke="#7fa6ff" stroke-opacity=".45" stroke-width="2"/>
+          <g clip-path="url(#cut)"><circle cx="100" cy="100" r="80" fill="url(#sg)"/></g>
+          <path d="M100 100 L100 20 A80 80 0 0 0 20 100 Z" fill="#ff9a2e"/>
+          <path d="M100 100 L100 44 A56 56 0 0 0 44 100 Z" fill="#ffd54a"/>
+          <path d="M100 100 L100 76 A24 24 0 0 0 76 100 Z" fill="#fffbe0"/>
+          <circle cx="178" cy="120" r="12" fill="url(#pg)"/>
+        </svg>
+      </div>
+      <div class="body">
+        <h2>Viaggio nel Sistema Solare</h2>
+        <p>Vola libero nello spazio, apri il Sole e i pianeti come un frutto e scopri i loro strati, la temperatura e la gravità. Poi difenditi dalla pioggia di meteore!</p>
+        <div class="tags"><span class="tag">1 giocatore</span><span class="tag">Scienze</span><span class="tag">Volo libero</span></div>
+        <div class="play">GIOCA ▸</div>
+      </div>
+    </a>
 
-/* =========================================================
-   PERSONALIZZA QUI
-   ========================================================= */
-const NOME_SCUOLA  = 'Il nostro Istituto';   // nome mostrato nel titolo e nel menu
-const DURATA_GIOCO = 60;                     // secondi della "Pioggia di meteore"
-/* ========================================================= */
+    <a class="card basket" href="basket.html">
+      <div class="art">
+        <svg viewBox="0 0 200 200" aria-hidden="true">
+          <rect x="45" y="22" width="110" height="70" rx="6" fill="#ffffff" fill-opacity=".14" stroke="#fff" stroke-width="4"/>
+          <rect x="80" y="46" width="40" height="30" fill="none" stroke="#fff" stroke-width="3"/>
+          <ellipse cx="100" cy="92" rx="32" ry="8" fill="none" stroke="#ff5a14" stroke-width="6"/>
+          <path d="M70 94 L80 130 M85 98 L90 132 M100 100 L100 134 M115 98 L110 132 M130 94 L120 130 M74 108 L126 108 M78 121 L122 121" stroke="#fff" stroke-width="2" opacity=".85"/>
+          <circle cx="132" cy="150" r="34" fill="#e06a24"/>
+          <path d="M98 150 H166 M132 116 V184 M108 126 Q132 150 108 174 M156 126 Q132 150 156 174" fill="none" stroke="#2a1206" stroke-width="3.5"/>
+          <circle cx="122" cy="140" r="10" fill="#fff" opacity=".18"/>
+        </svg>
+      </div>
+      <div class="body">
+        <h2>Tiri Liberi</h2>
+        <p>Un vero palazzetto con il pubblico sugli spalti: prendi il pallone, tira e fai canestro. Tre canestri di fila e vai ON FIRE!</p>
+        <div class="tags"><span class="tag">1 giocatore</span><span class="tag">Sport</span><span class="tag">Sfide e record</span></div>
+        <div class="play">GIOCA ▸</div>
+      </div>
+    </a>
 
-document.getElementById('loading').remove();
-const V3 = THREE.Vector3;
-const rand = (a, b) => a + Math.random() * (b - a);
-const damp = (k, dt) => 1 - Math.exp(-k * dt);
+    <a class="card darts" href="freccette.html">
+      <div class="art">
+        <svg viewBox="0 0 200 200" aria-hidden="true">
+          <circle cx="100" cy="100" r="84" fill="#111"/>
+          <circle cx="100" cy="100" r="70" fill="none" stroke="#d42a2a" stroke-width="8" stroke-dasharray="11 11"/>
+          <circle cx="100" cy="100" r="70" fill="none" stroke="#1f8a3e" stroke-width="8" stroke-dasharray="11 11" stroke-dashoffset="11"/>
+          <circle cx="100" cy="100" r="44" fill="none" stroke="#efe3c2" stroke-width="40" stroke-dasharray="6.9 6.9" opacity=".9"/>
+          <circle cx="100" cy="100" r="42" fill="none" stroke="#d42a2a" stroke-width="6" stroke-dasharray="6.6 6.6"/>
+          <circle cx="100" cy="100" r="10" fill="#1f8a3e"/>
+          <circle cx="100" cy="100" r="5" fill="#d42a2a"/>
+          <g transform="translate(103 97) rotate(-40)">
+            <rect x="0" y="-2" width="16" height="4" fill="#ddd"/>
+            <rect x="16" y="-4.5" width="34" height="9" rx="3" fill="#8e949c"/>
+            <rect x="50" y="-2" width="22" height="4" fill="#3fa9ff"/>
+            <path d="M68 0 L96 -18 L96 0 Z M68 0 L96 18 L96 0 Z" fill="#ff4d5e"/>
+          </g>
+        </svg>
+      </div>
+      <div class="body">
+        <h2>Freccette</h2>
+        <p>Il lancio segue la fisica vera: conta solo il tuo braccio. Gioca da solo o sfida un amico con due visori nella stessa partita!</p>
+        <div class="tags"><span class="tag">1–2 giocatori</span><span class="tag">Due visori online</span><span class="tag">Fisica reale</span></div>
+        <div class="play">GIOCA ▸</div>
+      </div>
+    </a>
+  </section>
 
-/* ---------- RENDERER / SCENA ---------- */
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.setSize(innerWidth, innerHeight);
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.15;
-renderer.xr.enabled = true;
-renderer.xr.setReferenceSpaceType('local-floor');
-document.body.appendChild(renderer.domElement);
-
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x01020a);
-const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.03, 700);
-camera.position.set(0, 1.7, 1.6);
-const controls = new OrbitControls(camera, renderer.domElement);
-controls.target.set(0, 1.5, -4);
-controls.enableDamping = true;
-controls.update();
-
-addEventListener('resize', () => {
-  if (renderer.xr.isPresenting) return;
-  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
-});
-
-/* ---------- HELPER TEXTURE / TESTO ---------- */
-function canvasTex(w, h, draw) {
-  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-  draw(cv.getContext('2d'), w, h);
-  const t = new THREE.CanvasTexture(cv);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = renderer.capabilities.getMaxAnisotropy();
-  return t;
-}
-function glowTexture(inner, mid) {
-  return canvasTex(128, 128, (c, w, h) => {
-    const g = c.createRadialGradient(64, 64, 0, 64, 64, 64);
-    g.addColorStop(0, inner); g.addColorStop(0.22, mid); g.addColorStop(1, 'rgba(0,0,0,0)');
-    c.fillStyle = g; c.fillRect(0, 0, w, h);
-  });
-}
-function rr(c, x, y, w, h, r) {
-  c.beginPath(); c.moveTo(x + r, y);
-  c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
-  c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
-}
-function wrap(c, text, x, y, maxW, lh) {
-  let line = '';
-  for (const w of text.split(' ')) {
-    const test = line ? line + ' ' + w : w;
-    if (c.measureText(test).width > maxW && line) { c.fillText(line, x, y); line = w; y += lh; }
-    else line = test;
-  }
-  if (line) c.fillText(line, x, y);
-  return y + lh;
-}
-function card(c, w, h, accent = '#5fd4ff') {
-  rr(c, 6, 6, w - 12, h - 12, 34);
-  const g = c.createLinearGradient(0, 0, 0, h);
-  g.addColorStop(0, 'rgba(14,24,62,0.92)'); g.addColorStop(1, 'rgba(6,10,30,0.92)');
-  c.fillStyle = g; c.fill();
-  c.lineWidth = 5; c.strokeStyle = accent; c.shadowColor = accent; c.shadowBlur = 18; c.stroke();
-  c.shadowBlur = 0;
-}
-class Panel {
-  constructor(w, h, pw, ph) {
-    this.cv = document.createElement('canvas'); this.cv.width = pw; this.cv.height = ph;
-    this.ctx = this.cv.getContext('2d');
-    this.tex = new THREE.CanvasTexture(this.cv); this.tex.colorSpace = THREE.SRGBColorSpace;
-    this.tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h),
-      new THREE.MeshBasicMaterial({ map: this.tex, transparent: true, toneMapped: false, depthWrite: false }));
-  }
-  draw(fn) {
-    this.ctx.clearRect(0, 0, this.cv.width, this.cv.height);
-    fn(this.ctx, this.cv.width, this.cv.height);
-    this.tex.needsUpdate = true;
-  }
-}
-const FONT = 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
-const TEX_GLOW = glowTexture('rgba(255,255,255,1)', 'rgba(255,255,255,0.35)');
-
-/* ---------- CIELO: STELLE, VIA LATTEA, NEBULOSE ---------- */
-function stelle(n, band, size) {
-  const pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
-  const c = new THREE.Color(), v = new V3(), tilt = new THREE.Euler(0.9, 0.3, 0.4);
-  for (let i = 0; i < n; i++) {
-    if (band) {
-      const a = Math.random() * Math.PI * 2;
-      v.set(Math.cos(a), (Math.random() - 0.5) * 0.28 * Math.random(), Math.sin(a)).normalize().applyEuler(tilt);
-    } else v.randomDirection();
-    v.multiplyScalar(rand(200, 280));
-    pos.set([v.x, v.y, v.z], i * 3);
-    c.setHSL(Math.random() < 0.25 ? 0.1 : 0.6, 0.55, rand(0.65, 1));
-    col.set([c.r, c.g, c.b], i * 3);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  return new THREE.Points(g, new THREE.PointsMaterial({
-    size, map: TEX_GLOW, vertexColors: true, transparent: true, depthWrite: false,
-    blending: THREE.AdditiveBlending, toneMapped: false }));
-}
-scene.add(stelle(4000, false, 1.3), stelle(6000, true, 0.8));
-
-const NEB = ['rgba(140,60,255,', 'rgba(40,120,255,', 'rgba(255,60,160,', 'rgba(30,200,200,'];
-for (let i = 0; i < 10; i++) {
-  const cs = NEB[i % 4];
-  const tex = canvasTex(256, 256, c => {
-    for (let k = 0; k < 14; k++) {
-      const x = rand(100, 156), y = rand(100, 156), r = rand(40, 96);
-      const g = c.createRadialGradient(x, y, 0, x, y, r);
-      g.addColorStop(0, cs + '0.3)'); g.addColorStop(1, cs + '0)');
-      c.fillStyle = g; c.fillRect(0, 0, 256, 256);
-    }
-  });
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false,
-    blending: THREE.AdditiveBlending, opacity: 0.6, toneMapped: false }));
-  s.position.copy(new V3().randomDirection().multiplyScalar(220));
-  s.scale.setScalar(rand(100, 170));
-  scene.add(s);
-}
-
-/* ---------- LUCI ---------- */
-const sunPos = new V3(0, 1.4, -8.5);
-const sunLight = new THREE.PointLight(0xfff0dd, 3.6, 0, 0); sunLight.position.copy(sunPos); scene.add(sunLight);
-scene.add(new THREE.AmbientLight(0x6070a0, 0.9));
-const fill = new THREE.DirectionalLight(0x8899ff, 0.7); fill.position.set(0, 3, 4); scene.add(fill);
-
-/* ---------- SOLE ---------- */
-const sunTex = canvasTex(512, 256, (c, w, h) => {
-  c.fillStyle = '#ffa726'; c.fillRect(0, 0, w, h);
-  for (let i = 0; i < 2500; i++) {
-    c.globalAlpha = rand(0.05, 0.35); c.fillStyle = Math.random() < 0.5 ? '#fff176' : '#ff6d00';
-    c.beginPath(); c.arc(rand(0, w), rand(0, h), rand(1, 9), 0, 7); c.fill();
-  }
-  c.globalAlpha = 1;
-});
-const sun = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 48), new THREE.MeshBasicMaterial({ map: sunTex, toneMapped: false }));
-sun.position.copy(sunPos); sun.userData = { kind: 'sun' }; scene.add(sun);
-const sunGlowTex = glowTexture('rgba(255,240,200,1)', 'rgba(255,150,40,0.5)');
-const glow1 = new THREE.Sprite(new THREE.SpriteMaterial({ map: sunGlowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
-glow1.position.copy(sunPos); glow1.scale.setScalar(4.4); scene.add(glow1);
-const glow2 = new THREE.Sprite(new THREE.SpriteMaterial({ map: sunGlowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.35, toneMapped: false }));
-glow2.position.copy(sunPos); glow2.scale.setScalar(10); scene.add(glow2);
-
-const SOLE = { nome: 'Il Sole', sub: 'La nostra stella', colore: '#ffb347', fatti: [
-  'È una gigantesca sfera di gas incandescente: dentro ci starebbero circa 1,3 milioni di Terre.',
-  'La sua superficie è a circa 5.500 °C, il nucleo a 15 milioni di gradi.',
-  'La sua luce impiega circa 8 minuti per arrivare fino a noi.'] };
-
-/* ---------- PIANETI ---------- */
-const PIANETI = [
-  { nome: 'Mercurio', sub: 'Pianeta roccioso · 1° dal Sole', r: 0.12, d: 1.8, tipo: 'roccia', col: ['#9a9590', '#6d6862', '#c4beb6'], colore: '#c9c3bb',
-    fatti: ['È il pianeta più vicino al Sole: un anno dura solo 88 giorni.', 'Di giorno si arriva a 430 °C, di notte si scende a -180 °C.', 'È pieno di crateri, proprio come la nostra Luna.'] },
-  { nome: 'Venere', sub: 'Pianeta roccioso · 2° dal Sole', r: 0.2, d: 2.4, tipo: 'gas', col: ['#e3c27a', '#d9a956', '#f3dfaa'], colore: '#f3d58a',
-    fatti: ['È il pianeta più caldo: circa 465 °C, più di un forno!', 'Ruota al contrario rispetto alla maggior parte dei pianeti.', 'Un suo giorno dura più di un suo anno.'] },
-  { nome: 'Terra', sub: 'Pianeta roccioso · 3° dal Sole', r: 0.21, d: 3.0, tipo: 'terra', colore: '#5fb4ff', luna: true,
-    fatti: ['L\'unico pianeta conosciuto che ospita la vita.', 'Circa il 71% della sua superficie è coperto d\'acqua.', 'Viaggia attorno al Sole a circa 107.000 km/h!'] },
-  { nome: 'Marte', sub: 'Pianeta roccioso · 4° dal Sole', r: 0.16, d: 3.6, tipo: 'roccia', col: ['#c1440e', '#8b2d0a', '#e07a4a'], colore: '#ff7a4a',
-    fatti: ['È rosso perché il suo suolo è ricco di ossido di ferro: ruggine!', 'Ospita l\'Olympus Mons, il vulcano più alto del Sistema Solare.', 'Robot chiamati rover lo esplorano per cercare tracce d\'acqua.'] },
-  { nome: 'Giove', sub: 'Gigante gassoso · 5° dal Sole', r: 0.5, d: 4.5, tipo: 'gas', col: ['#d8b48a', '#a86f45', '#f2e2c8'], macchia: true, colore: '#e8c49a',
-    fatti: ['È il più grande: al suo interno ci starebbero circa 1.300 Terre.', 'La Grande Macchia Rossa è una tempesta più grande della Terra.', 'Ha decine di lune, tra cui Ganimede, la più grande del Sistema Solare.'] },
-  { nome: 'Saturno', sub: 'Gigante gassoso · 6° dal Sole', r: 0.42, d: 5.5, tipo: 'gas', col: ['#e6d199', '#c7a865', '#f5e9c4'], anelli: true, colore: '#f0dca0',
-    fatti: ['I suoi anelli sono fatti di miliardi di pezzi di ghiaccio e roccia.', 'È così poco denso che in una vasca gigante galleggerebbe!', 'Ha centinaia di lune.'] },
-  { nome: 'Urano', sub: 'Gigante ghiacciato · 7° dal Sole', r: 0.3, d: 6.3, tipo: 'gas', col: ['#9fe3e8', '#86d3da', '#c4f2f4'], colore: '#9fe8ee',
-    fatti: ['Ruota "sdraiato" su un fianco, come una palla che rotola.', 'È un gigante di ghiaccio, freddissimo: circa -220 °C.', 'Un suo anno dura 84 anni terrestri.'] },
-  { nome: 'Nettuno', sub: 'Gigante ghiacciato · 8° dal Sole', r: 0.29, d: 7.0, tipo: 'gas', col: ['#3f66d9', '#2a49b3', '#7096f0'], colore: '#7aa0ff',
-    fatti: ['È il pianeta più lontano dal Sole.', 'Ci soffiano i venti più veloci: oltre 2.000 km/h!', 'È stato scoperto grazie alla matematica, prima ancora di vederlo.'] },
-];
-
-function planetTex(d) {
-  return canvasTex(512, 256, (x, w, h) => {
-    if (d.tipo === 'terra') {
-      x.fillStyle = '#1b4fa0'; x.fillRect(0, 0, w, h);
-      for (let i = 0; i < 26; i++) {
-        const cx = rand(0, w), cy = rand(40, h - 40);
-        x.fillStyle = ['#3d8b3d', '#2f6e2f', '#8a7a4a'][i % 3];
-        for (let k = 0; k < 9; k++) { x.beginPath(); x.arc(cx + rand(-30, 30), cy + rand(-18, 18), rand(8, 24), 0, 7); x.fill(); }
-      }
-      x.fillStyle = '#f4f8ff'; x.fillRect(0, 0, w, 14); x.fillRect(0, h - 14, w, 14);
-      for (let i = 0; i < 140; i++) { x.globalAlpha = rand(0.2, 0.55); x.beginPath(); x.ellipse(rand(0, w), rand(0, h), rand(15, 50), rand(3, 8), 0, 0, 7); x.fill(); }
-    } else {
-      const [a, b, c2] = d.col;
-      x.fillStyle = a; x.fillRect(0, 0, w, h);
-      if (d.tipo === 'gas') {
-        for (let y = 0; y < h; y += 3) {
-          const t = Math.sin(y * 0.09 + Math.sin(y * 0.031) * 2.5) * 0.5 + 0.5;
-          x.globalAlpha = 0.2 + 0.45 * Math.random() * t; x.fillStyle = t > 0.5 ? b : c2; x.fillRect(0, y, w, 3);
-        }
-        if (d.macchia) { x.globalAlpha = 0.9; x.fillStyle = '#b5482e'; x.beginPath(); x.ellipse(330, 165, 34, 17, 0, 0, 7); x.fill(); }
-      } else {
-        for (let i = 0; i < 1400; i++) { x.globalAlpha = rand(0.05, 0.3); x.fillStyle = Math.random() < 0.5 ? b : c2; x.beginPath(); x.arc(rand(0, w), rand(0, h), rand(1, 14), 0, 7); x.fill(); }
-        x.lineWidth = 2;
-        for (let i = 0; i < 50; i++) { x.globalAlpha = 0.35; x.strokeStyle = b; x.beginPath(); x.arc(rand(0, w), rand(0, h), rand(3, 12), 0, 7); x.stroke(); }
-      }
-    }
-    x.globalAlpha = 1;
-  });
-}
-function makeLabel(text) {
-  const tex = canvasTex(512, 128, (c, w, h) => {
-    c.font = `700 64px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.shadowColor = '#000'; c.shadowBlur = 12; c.fillStyle = '#fff'; c.fillText(text, w / 2, h / 2);
-  });
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false }));
-  s.scale.set(0.8, 0.2, 1); return s;
-}
-
-const planets = [];
-for (const d of PIANETI) {
-  const mat = new THREE.MeshStandardMaterial({ map: planetTex(d), roughness: 0.85, metalness: 0 });
-  const mesh = new THREE.Mesh(new THREE.SphereGeometry(d.r, 48, 32), mat);
-  scene.add(mesh);
-  if (d.anelli) {
-    const ringTex = canvasTex(512, 512, (c) => {
-      for (let r = 140; r < 256; r += 2) {
-        c.globalAlpha = 0.25 + 0.6 * Math.abs(Math.sin(r * 0.21)) * (r > 200 && r < 210 ? 0.1 : 1);
-        c.strokeStyle = r % 6 ? '#d8c08a' : '#a88f5c'; c.lineWidth = 2;
-        c.beginPath(); c.arc(256, 256, r, 0, 7); c.stroke();
-      }
-    });
-    const ring = new THREE.Mesh(new THREE.RingGeometry(d.r * 1.25, d.r * 2.3, 96),
-      new THREE.MeshStandardMaterial({ map: ringTex, transparent: true, side: THREE.DoubleSide, depthWrite: false, roughness: 1 }));
-    ring.rotation.x = -Math.PI / 2 + 0.45; mesh.add(ring);
-  }
-  let moonPivot = null;
-  if (d.luna) {
-    moonPivot = new THREE.Object3D(); mesh.add(moonPivot);
-    const moon = new THREE.Mesh(new THREE.SphereGeometry(0.055, 24, 16), new THREE.MeshStandardMaterial({ color: 0xbbbbbb, roughness: 1 }));
-    moon.position.x = 0.38; moonPivot.add(moon);
-  }
-  const proxy = new THREE.Mesh(new THREE.SphereGeometry(Math.max(d.r * 1.5, 0.3), 12, 8), new THREE.MeshBasicMaterial({ visible: false }));
-  mesh.add(proxy);
-  const label = makeLabel(d.nome); scene.add(label);
-
-  const pts = [];
-  for (let i = 0; i <= 160; i++) { const a = i / 160 * Math.PI * 2; pts.push(new V3(Math.cos(a) * d.d, 0, Math.sin(a) * d.d)); }
-  const orbit = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
-    new THREE.LineBasicMaterial({ color: 0x5577cc, transparent: true, opacity: 0.28, depthWrite: false }));
-  orbit.position.copy(sunPos); scene.add(orbit);
-
-  const p = { d, mesh, mat, label, proxy, moonPivot, angle: rand(0, Math.PI * 2), omega: 0.6 / Math.pow(d.d, 1.5),
-    state: 'orbit', scale: 1, vel: new V3(), prevTip: new V3(), focusPos: new V3(), flyT: 0, hold: null };
-  proxy.userData = { kind: 'planet', p };
-  planets.push(p);
-}
-const orbitPos = (p, out) => out.set(sunPos.x + Math.cos(p.angle) * p.d.d, sunPos.y, sunPos.z + Math.sin(p.angle) * p.d.d);
-planets.forEach(p => orbitPos(p, p.mesh.position));
-
-/* ---------- PIATTAFORMA ---------- */
-const plat = new THREE.Mesh(new THREE.CircleGeometry(1.3, 64), new THREE.MeshBasicMaterial({ color: 0x0a1430, transparent: true, opacity: 0.8 }));
-plat.rotation.x = -Math.PI / 2; scene.add(plat);
-const platRing = new THREE.Mesh(new THREE.RingGeometry(1.25, 1.32, 96), new THREE.MeshBasicMaterial({ color: 0x40d0ff, transparent: true, blending: THREE.AdditiveBlending, toneMapped: false }));
-platRing.rotation.x = -Math.PI / 2; platRing.position.y = 0.002; scene.add(platRing);
-const platRing2 = new THREE.Mesh(new THREE.RingGeometry(0.6, 0.62, 96), new THREE.MeshBasicMaterial({ color: 0x9b5cff, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, toneMapped: false }));
-platRing2.rotation.x = -Math.PI / 2; platRing2.position.y = 0.002; scene.add(platRing2);
-
-/* ---------- TITOLO SOPRA IL SOLE ---------- */
-const title = new Panel(4.6, 1.15, 1840, 460);
-title.draw((c, w, h) => {
-  c.textAlign = 'center'; c.textBaseline = 'middle';
-  const g = c.createLinearGradient(200, 0, w - 200, 0);
-  g.addColorStop(0, '#5fe1ff'); g.addColorStop(0.5, '#ffffff'); g.addColorStop(1, '#c58bff');
-  c.font = `900 150px ${FONT}`; c.shadowColor = '#3cf'; c.shadowBlur = 40; c.fillStyle = g;
-  c.fillText('SISTEMA SOLARE', w / 2, 170);
-  c.shadowBlur = 20; c.font = `600 72px ${FONT}`; c.fillStyle = '#ffd27a';
-  c.fillText('Open Day · ' + NOME_SCUOLA, w / 2, 340);
-});
-title.mesh.position.set(0, 4.3, sunPos.z + 0.5); scene.add(title.mesh);
-
-/* ---------- PANNELLO INFORMAZIONI ---------- */
-const info = new Panel(0.84, 0.525, 1024, 640);
-info.mesh.visible = false; info.mesh.renderOrder = 10; scene.add(info.mesh);
-let infoPop = 0;
-function drawInfo(d) {
-  info.draw((c, w, h) => {
-    card(c, w, h, d.colore);
-    c.textAlign = 'left'; c.textBaseline = 'alphabetic';
-    c.fillStyle = d.colore; c.font = `800 88px ${FONT}`; c.fillText(d.nome, 52, 125);
-    c.fillStyle = '#a9b8e6'; c.font = `italic 34px ${FONT}`; c.fillText(d.sub, 56, 175);
-    c.font = `38px ${FONT}`;
-    let y = 250;
-    for (const f of d.fatti) {
-      c.fillStyle = d.colore; c.beginPath(); c.arc(68, y - 12, 9, 0, 7); c.fill();
-      c.fillStyle = '#fff'; y = wrap(c, f, 96, y, w - 150, 47) + 12;
-    }
-    c.fillStyle = '#8191c4'; c.font = `28px ${FONT}`;
-    c.fillText('Premi di nuovo il grilletto per chiudere', 52, h - 42);
-  });
-}
-
-/* ---------- MENU ---------- */
-const menu = new THREE.Group();
-menu.position.set(-0.95, 1.2, -0.55); menu.lookAt(0, 1.2, 0.3); scene.add(menu);
-const menuBg = new Panel(0.7, 0.7, 700, 700);
-menuBg.draw((c, w, h) => {
-  card(c, w, h, '#7fe3ff');
-  c.textAlign = 'center'; c.textBaseline = 'middle';
-  const g = c.createLinearGradient(150, 0, w - 150, 0); g.addColorStop(0, '#5fe1ff'); g.addColorStop(1, '#c58bff');
-  c.fillStyle = g; c.font = `900 70px ${FONT}`; c.fillText('OPEN DAY', w / 2, 75);
-  c.fillStyle = '#ffd27a'; c.font = `600 32px ${FONT}`; c.fillText(NOME_SCUOLA, w / 2, 128);
-  c.fillStyle = '#c9d4ff'; c.font = `26px ${FONT}`;
-  c.fillText('GRILLETTO: avvicina un pianeta', w / 2, 575);
-  c.fillText('IMPUGNATURA: afferralo e lancialo!', w / 2, 612);
-  c.fillText('Tocca il Sole per scoprirne i segreti', w / 2, 649);
-});
-menu.add(menuBg.mesh);
-
-const buttons = [];
-function makeButton(label, action, cols) {
-  const W = 560, H = 96;
-  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-  const ctx = cv.getContext('2d');
-  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
-  const b = { label, hover: false };
-  b.redraw = () => {
-    ctx.clearRect(0, 0, W, H);
-    const g = ctx.createLinearGradient(0, 0, W, 0);
-    g.addColorStop(0, b.hover ? '#4fe0ff' : cols[0]); g.addColorStop(1, b.hover ? '#c07bff' : cols[1]);
-    rr(ctx, 5, 5, W - 10, H - 10, 40); ctx.fillStyle = g; ctx.fill();
-    ctx.lineWidth = 4; ctx.strokeStyle = b.hover ? '#fff' : 'rgba(255,255,255,0.45)'; ctx.stroke();
-    ctx.fillStyle = '#fff'; ctx.font = `800 38px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(b.label, W / 2, H / 2 + 2); tex.needsUpdate = true;
-  };
-  b.setLabel = l => { b.label = l; b.redraw(); };
-  b.setHover = h => { if (h !== b.hover) { b.hover = h; b.redraw(); } };
-  b.mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.096), new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false }));
-  b.mesh.userData = { kind: 'button', action, btn: b };
-  b.redraw(); buttons.push(b); return b;
-}
-let speedMul = 1;
-const bGame = makeButton('PIOGGIA DI METEORE', () => startGame(), ['#ff6a3d', '#ff2f7a']);
-const bSpeed = makeButton('VELOCITÀ ORBITE: x1', () => { speedMul = speedMul === 1 ? 10 : 1; bSpeed.setLabel('VELOCITÀ ORBITE: x' + speedMul); }, ['#1f7bff', '#00c2ff']);
-const bReset = makeButton('RIMETTI IN ORBITA', () => resetPlanets(), ['#5a4bff', '#9b5cff']);
-[bGame, bSpeed, bReset].forEach((b, i) => { b.mesh.position.set(0, 0.12 - i * 0.12, 0.006); menu.add(b.mesh); });
-
-/* ---------- BENVENUTO ---------- */
-const welcome = new Panel(1.3, 0.72, 1300, 720);
-welcome.draw((c, w, h) => {
-  card(c, w, h, '#ffd27a');
-  c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.fillStyle = '#ffd27a'; c.font = `900 96px ${FONT}`; c.fillText('Benvenuti!', w / 2, 110);
-  c.fillStyle = '#fff'; c.font = `40px ${FONT}`;
-  c.fillText('Punta un pianeta con il raggio e premi il GRILLETTO', w / 2, 240);
-  c.fillText('per portarlo davanti a te e scoprirne i segreti.', w / 2, 295);
-  c.fillText('Tieni premuta l\'IMPUGNATURA per afferrarlo… e lancialo!', w / 2, 380);
-  c.fillStyle = '#ff9a7a'; c.font = `700 42px ${FONT}`;
-  c.fillText('Nel menu a sinistra: sfida la PIOGGIA DI METEORE!', w / 2, 480);
-  c.fillStyle = '#8191c4'; c.font = `30px ${FONT}`; c.fillText('Premi il grilletto per iniziare', w / 2, 620);
-});
-welcome.mesh.position.set(0, 1.5, -1.7); scene.add(welcome.mesh);
-let welcomeT = 25;
-
-/* ---------- TABELLONE GIOCO ---------- */
-const board = new Panel(1.7, 0.5, 1360, 400);
-board.mesh.position.set(0, 2.55, -2.6); board.mesh.visible = false; scene.add(board.mesh);
-function drawBig(txt, color = '#fff') {
-  board.draw((c, w, h) => {
-    card(c, w, h, '#ff5a8a'); c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.font = `900 220px ${FONT}`; c.fillStyle = color; c.shadowColor = color; c.shadowBlur = 30; c.fillText(txt, w / 2, h / 2 + 10);
-  });
-}
-function drawHUD() {
-  board.draw((c, w, h) => {
-    card(c, w, h, '#ff5a8a'); c.textAlign = 'center'; c.textBaseline = 'middle';
-    const cols = [['PUNTI', String(score), '#ffffff'], ['TEMPO', String(Math.ceil(Math.max(gameT, 0))), gameT <= 10 ? '#ff4d4d' : '#5fe1ff'],
-                  ['COMBO', 'x' + mult(), '#ffd27a']];
-    cols.forEach(([l, v, col], i) => {
-      const x = w * (i + 0.5) / 3;
-      c.font = `600 44px ${FONT}`; c.fillStyle = '#a9b8e6'; c.fillText(l, x, 95);
-      c.font = `900 150px ${FONT}`; c.fillStyle = col; c.fillText(v, x, 245);
-    });
-    c.font = `28px ${FONT}`; c.fillStyle = '#8191c4'; c.fillText('Record: ' + best + '  ·  Meteore d\'oro = 50 punti', w / 2, 355);
-  });
-}
-function drawFinal(record) {
-  board.draw((c, w, h) => {
-    card(c, w, h, record ? '#ffd27a' : '#ff5a8a'); c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.font = `900 96px ${FONT}`; c.fillStyle = record ? '#ffd27a' : '#fff';
-    c.fillText(record ? 'NUOVO RECORD!' : 'TEMPO SCADUTO!', w / 2, 95);
-    c.font = `800 110px ${FONT}`; c.fillStyle = '#5fe1ff'; c.fillText(score + ' punti', w / 2, 225);
-    c.font = `40px ${FONT}`; c.fillStyle = '#c9d4ff'; c.fillText('Record della giornata: ' + best + '   ·   Meteore distrutte: ' + hits, w / 2, 335);
-  });
-}
-
-/* ---------- AUDIO (sintetizzato, nessun file) ---------- */
-let actx = null, master = null, noiseBuf = null;
-function initAudio() {
-  if (actx) { if (actx.state === 'suspended') actx.resume(); return; }
-  try {
-    actx = new (window.AudioContext || window.webkitAudioContext)();
-    master = actx.createGain(); master.gain.value = 0.8; master.connect(actx.destination);
-    const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420;
-    const dg = actx.createGain(); dg.gain.value = 0.05; lp.connect(dg).connect(master);
-    [55, 82.4, 110.3].forEach((f, i) => {
-      const o = actx.createOscillator(); o.type = i === 2 ? 'triangle' : 'sine'; o.frequency.value = f; o.detune.value = rand(-8, 8);
-      const g = actx.createGain(); g.gain.value = i === 2 ? 0.25 : 0.5;
-      const lfo = actx.createOscillator(); lfo.frequency.value = 0.05 + i * 0.03;
-      const lg = actx.createGain(); lg.gain.value = 0.25; lfo.connect(lg).connect(g.gain);
-      o.connect(g).connect(lp); o.start(); lfo.start();
-    });
-  } catch (e) { actx = null; }
-}
-function tone(f1, f2, dur, type = 'sine', vol = 0.2, delay = 0) {
-  if (!actx) return;
-  const t = actx.currentTime + delay, o = actx.createOscillator(), g = actx.createGain();
-  o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(Math.max(f2, 1), t + dur);
-  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(master); o.start(t); o.stop(t + dur + 0.05);
-}
-function noise(dur, vol, f1, f2) {
-  if (!actx) return;
-  if (!noiseBuf) { noiseBuf = actx.createBuffer(1, actx.sampleRate, actx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
-  const t = actx.currentTime, s = actx.createBufferSource(); s.buffer = noiseBuf;
-  const f = actx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(f1, t); f.frequency.exponentialRampToValueAtTime(f2, t + dur);
-  const g = actx.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  s.connect(f).connect(g).connect(master); s.start(t); s.stop(t + dur + 0.05);
-}
-const SFX = {
-  click: () => tone(660, 990, 0.09, 'triangle', 0.18),
-  whoosh: () => noise(0.6, 0.35, 2500, 150),
-  grab: () => tone(220, 520, 0.18, 'sine', 0.25),
-  hit: () => { noise(0.35, 0.5, 4000, 200); tone(700, 160, 0.25, 'square', 0.07); },
-  gold: () => { noise(0.3, 0.4, 5000, 400); [880, 1175, 1568].forEach((f, i) => tone(f, f, 0.18, 'triangle', 0.15, i * 0.07)); },
-  miss: () => tone(180, 70, 0.3, 'sawtooth', 0.07),
-  count: () => tone(520, 520, 0.18, 'square', 0.1),
-  go: () => tone(1040, 1040, 0.4, 'square', 0.1),
-  saber: () => { tone(70, 220, 0.45, 'sawtooth', 0.08); noise(0.4, 0.15, 800, 3000); },
-  fanfare: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, f, 0.35, 'triangle', 0.18, i * 0.12)),
-  sun: () => tone(110, 55, 1.2, 'sine', 0.3),
-};
-
-/* ---------- CONTROLLER ---------- */
-const BLADE = 0.8;
-const SABER_COLORS = [0x30d8ff, 0xff3df0];
-const controllers = [];
-function pulse(c, intensity, ms) {
-  try { const a = c && c.userData.input && c.userData.input.gamepad && c.userData.input.gamepad.hapticActuators;
-        if (a && a[0]) a[0].pulse(intensity, ms); } catch (e) {}
-}
-for (let i = 0; i < 2; i++) {
-  const c = renderer.xr.getController(i);
-  const colr = new THREE.Color(SABER_COLORS[i]);
-  c.userData = { connected: false, input: null, hover: null, holding: null };
-  const hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.019, 0.14, 16), new THREE.MeshStandardMaterial({ color: 0x9aa3b5, metalness: 0.8, roughness: 0.3 }));
-  hilt.rotation.x = Math.PI / 2; hilt.position.z = 0.07; c.add(hilt);
-  c.add(new THREE.Mesh(new THREE.SphereGeometry(0.013, 16, 12), new THREE.MeshBasicMaterial({ color: colr, toneMapped: false })));
-  const rg = new THREE.BufferGeometry().setFromPoints([new V3(0, 0, 0), new V3(0, 0, -1)]);
-  rg.setAttribute('color', new THREE.Float32BufferAttribute([1, 1, 1, colr.r * 0.3, colr.g * 0.3, colr.b * 0.3], 3));
-  const ray = new THREE.Line(rg, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
-  ray.scale.z = 5; c.add(ray);
-  const dot = new THREE.Mesh(new THREE.SphereGeometry(0.02, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false })); c.add(dot);
-  const saber = new THREE.Group();
-  const core = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, BLADE, 12), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }));
-  const aura = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, BLADE, 16), new THREE.MeshBasicMaterial({ color: colr, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
-  for (const m of [core, aura]) { m.rotation.x = Math.PI / 2; m.position.z = -BLADE / 2; saber.add(m); }
-  saber.scale.z = 0.001; saber.visible = false; c.add(saber);
-  Object.assign(c.userData, { ray, dot, saber, color: colr });
-  c.addEventListener('connected', e => { c.userData.connected = true; c.userData.input = e.data; });
-  c.addEventListener('disconnected', () => { c.userData.connected = false; c.userData.input = null; });
-  c.addEventListener('selectstart', onSelectStart);
-  c.addEventListener('squeezestart', onSqueezeStart);
-  c.addEventListener('squeezeend', onSqueezeEnd);
-  scene.add(c); controllers.push(c);
-}
-
-const raycaster = new THREE.Raycaster();
-const camPos = new V3(), camFwd = new V3(), tmp = new V3(), tmp2 = new V3(), rayO = new V3(), rayD = new V3(), tmpQ = new THREE.Quaternion();
-function camInfo() {
-  camera.getWorldPosition(camPos); camera.getWorldDirection(camFwd);
-  camFwd.y = 0; if (camFwd.lengthSq() < 1e-4) camFwd.set(0, 0, -1); camFwd.normalize();
-}
-function ctrlRay(c, o, d) {
-  c.updateMatrixWorld(true);
-  o.setFromMatrixPosition(c.matrixWorld);
-  d.set(0, 0, -1).applyQuaternion(c.getWorldQuaternion(tmpQ));
-}
-function getTargets() {
-  if (gameOn) return [];
-  const t = [sun];
-  planets.forEach(p => { if (p.state !== 'fly') t.push(p.proxy); });
-  if (menu.visible) buttons.forEach(b => t.push(b.mesh));
-  return t;
-}
-
-/* ---------- INTERAZIONE ---------- */
-let focused = null;
-function dismissWelcome() { if (welcomeT > 0.8) welcomeT = 0.8; }
-function onSelectStart(e) {
-  initAudio(); dismissWelcome();
-  const c = e.target; if (gameOn) return;
-  handleSelect(c.userData.hover ? c.userData.hover.userData : null, c);
-}
-function handleSelect(ud, c) {
-  if (!ud) { if (focused) unfocus(); return; }
-  if (ud.kind === 'button') { SFX.click(); pulse(c, 0.5, 40); ud.action(); return; }
-  if (ud.kind === 'sun') {
-    if (focused === 'sun') { unfocus(); return; }
-    unfocus(); camInfo(); SFX.sun(); pulse(c, 0.6, 120);
-    tmp.copy(camPos).addScaledVector(camFwd, 1.15); tmp.y = camPos.y - 0.05;
-    showInfo(SOLE, tmp, 0); focused = 'sun'; return;
-  }
-  if (ud.kind === 'planet') {
-    const p = ud.p;
-    if (focused === p) { unfocus(); return; }
-    if (p.state === 'grab') return;
-    unfocus(); camInfo(); SFX.whoosh(); pulse(c, 0.4, 60);
-    p.focusPos.copy(camPos).addScaledVector(camFwd, 1.1); p.focusPos.y = camPos.y - 0.08;
-    p.state = 'focus'; focused = p;
-    showInfo(p.d, p.focusPos, 0.66);
-  }
-}
-function showInfo(d, anchor, side) {
-  drawInfo(d);
-  tmp2.crossVectors(camFwd, THREE.Object3D.DEFAULT_UP).normalize();
-  info.mesh.position.copy(anchor).addScaledVector(tmp2, side);
-  info.mesh.lookAt(camPos);
-  info.mesh.visible = true; infoPop = 0;
-}
-function unfocus() {
-  if (focused && focused !== 'sun') focused.state = 'return';
-  focused = null; info.mesh.visible = false;
-}
-function resetPlanets() {
-  unfocus();
-  planets.forEach(p => { if (p.hold) { p.hold.userData.holding = null; p.hold = null; } if (p.state !== 'orbit') p.state = 'return'; });
-}
-function onSqueezeStart(e) {
-  initAudio(); dismissWelcome();
-  const c = e.target; if (gameOn) return;
-  const h = c.userData.hover;
-  if (h && h.userData.kind === 'planet') {
-    const p = h.userData.p;
-    if (focused === p) { focused = null; info.mesh.visible = false; }
-    if (p.hold) p.hold.userData.holding = null;
-    p.state = 'grab'; p.hold = c; c.userData.holding = p;
-    ctrlRay(c, rayO, rayD); p.prevTip.copy(rayO).addScaledVector(rayD, 0.2); p.vel.set(0, 0, 0);
-    SFX.grab(); pulse(c, 0.7, 90);
-  }
-}
-function onSqueezeEnd(e) {
-  const c = e.target, p = c.userData.holding; if (!p) return;
-  c.userData.holding = null; p.hold = null;
-  if (p.vel.length() > 1.0) { p.vel.multiplyScalar(1.7); p.state = 'fly'; p.flyT = 2.6; SFX.whoosh(); }
-  else p.state = 'return';
-}
-
-/* Mouse (modalità computer, utile per provare) */
-let downX = 0, downY = 0, desktopHover = null;
-const mouse = new THREE.Vector2();
-function mouseRay(e) { mouse.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); raycaster.setFromCamera(mouse, camera); raycaster.far = 60; }
-renderer.domElement.addEventListener('pointerdown', e => { downX = e.clientX; downY = e.clientY; initAudio(); });
-renderer.domElement.addEventListener('pointermove', e => {
-  if (renderer.xr.isPresenting) return;
-  mouseRay(e); const h = raycaster.intersectObjects(getTargets(), false);
-  desktopHover = h.length ? h[0].object : null;
-  renderer.domElement.style.cursor = (desktopHover || gameOn) ? 'pointer' : 'grab';
-});
-renderer.domElement.addEventListener('pointerup', e => {
-  if (renderer.xr.isPresenting || Math.hypot(e.clientX - downX, e.clientY - downY) > 6) return;
-  dismissWelcome(); mouseRay(e);
-  if (gameOn) {
-    const h = raycaster.intersectObjects(meteors, false);
-    if (h.length) destroyMeteor(h[0].object, null);
-    return;
-  }
-  const h = raycaster.intersectObjects(getTargets(), false);
-  handleSelect(h.length ? h[0].object.userData : null, null);
-});
-
-/* ---------- PARTICELLE, POPUP, STELLE CADENTI ---------- */
-const explosions = [], pops = [], shooting = [];
-function explode(pos, color, n = 70, speed = 3, size = 0.07) {
-  const P = new Float32Array(n * 3), V = [];
-  for (let i = 0; i < n; i++) { P.set([pos.x, pos.y, pos.z], i * 3); V.push(new V3().randomDirection().multiplyScalar(speed * rand(0.3, 1))); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3));
-  const pts = new THREE.Points(g, new THREE.PointsMaterial({ color, size, map: TEX_GLOW, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
-  scene.add(pts);
-  const flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX_GLOW, color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
-  flash.position.copy(pos); scene.add(flash);
-  explosions.push({ pts, V, flash, life: 1, size });
-}
-const popCache = {};
-function popup(pos, txt, color) {
-  const k = txt + color;
-  if (!popCache[k]) popCache[k] = canvasTex(256, 128, (c, w, h) => {
-    c.font = `900 84px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.lineWidth = 10; c.strokeStyle = 'rgba(0,0,0,0.6)'; c.strokeText(txt, w / 2, h / 2); c.fillStyle = color; c.fillText(txt, w / 2, h / 2);
-  });
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: popCache[k], transparent: true, depthWrite: false, toneMapped: false }));
-  s.position.copy(pos); s.scale.set(0.44, 0.22, 1); scene.add(s); pops.push({ s, life: 1 });
-}
-let shootT = 2;
-function spawnShootingStar() {
-  const start = new V3().randomDirection(); start.y = Math.abs(start.y) * 0.6 + 0.2; start.normalize().multiplyScalar(150);
-  const dir = new V3().randomDirection().multiplyScalar(90);
-  const g = new THREE.BufferGeometry().setFromPoints([new V3(), new V3()]);
-  g.setAttribute('color', new THREE.Float32BufferAttribute([1, 1, 1, 0, 0, 0], 3));
-  const l = new THREE.Line(g, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
-  scene.add(l); shooting.push({ l, pos: start, dir, life: 1.2 });
-}
-
-/* ---------- GIOCO: PIOGGIA DI METEORE ---------- */
-let gameOn = false, phase = 'idle', gameT = 0, countT = 0, lastCount = -1, spawnT = 0, endT = 0;
-let score = 0, combo = 0, hits = 0, hudT = 0;
-let best = 0; try { best = +localStorage.getItem('openday_vr_record') || 0; } catch (e) {}
-const mult = () => Math.min(1 + Math.floor(combo / 5), 5);
-const meteors = [];
-const meteorGeo = (() => {
-  const g = new THREE.IcosahedronGeometry(0.2, 1); const p = g.attributes.position;
-  const map = new Map();
-  for (let i = 0; i < p.count; i++) {
-    const k = p.getX(i).toFixed(3) + p.getY(i).toFixed(3) + p.getZ(i).toFixed(3);
-    if (!map.has(k)) map.set(k, rand(0.75, 1.2));
-    const s = map.get(k); p.setXYZ(i, p.getX(i) * s, p.getY(i) * s, p.getZ(i) * s);
-  }
-  g.computeVertexNormals(); return g;
-})();
-const rockMat = new THREE.MeshStandardMaterial({ color: 0x8a5a3a, emissive: 0xff4400, emissiveIntensity: 0.35, roughness: 1, flatShading: true });
-const goldMat = new THREE.MeshStandardMaterial({ color: 0xffd54a, emissive: 0xffaa00, emissiveIntensity: 0.9, roughness: 0.3, metalness: 0.6, flatShading: true });
-
-function startGame() {
-  if (gameOn) return;
-  resetPlanets(); dismissWelcome();
-  gameOn = true; phase = 'countdown'; countT = 3; lastCount = -1;
-  score = 0; combo = 0; hits = 0; gameT = DURATA_GIOCO;
-  menu.visible = false; board.mesh.visible = true;
-  SFX.saber(); controllers.forEach(c => pulse(c, 0.8, 200));
-}
-function spawnMeteor() {
-  const gold = Math.random() < 0.12;
-  const m = new THREE.Mesh(meteorGeo, gold ? goldMat : rockMat);
-  const s = rand(0.85, 1.2); m.scale.setScalar(s);
-  const start = new V3(rand(-5, 5), rand(0.8, 4.5), -16);
-  const target = new V3(camPos.x + rand(-0.55, 0.55), camPos.y + rand(-0.75, 0.1), camPos.z + 0.3);
-  const prog = 1 - gameT / DURATA_GIOCO;
-  const speed = rand(3.4, 4.6) + prog * 2.2;
-  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX_GLOW, color: gold ? 0xffdd55 : 0xff6a20, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
-  glow.scale.setScalar(gold ? 1.1 : 0.85); m.add(glow);
-  m.position.copy(start);
-  m.userData = { vel: target.sub(start).normalize().multiplyScalar(speed), spin: new V3(rand(-3, 3), rand(-3, 3), rand(-3, 3)), r: 0.2 * s, gold };
-  scene.add(m); meteors.push(m);
-}
-function removeMeteor(m) {
-  const i = meteors.indexOf(m); if (i >= 0) meteors.splice(i, 1);
-  scene.remove(m); m.children[0].material.dispose();
-}
-function destroyMeteor(m, c) {
-  const gold = m.userData.gold;
-  combo++; hits++;
-  const pts = (gold ? 50 : 10) * mult(); score += pts;
-  explode(m.position, gold ? 0xffd54a : 0xff7a30, gold ? 120 : 70, gold ? 4 : 3);
-  explode(m.position, 0xffffff, 25, 1.5, 0.04);
-  popup(tmp.copy(m.position).add(new V3(0, 0.15, 0)), '+' + pts, gold ? '#ffd54a' : '#ffffff');
-  gold ? SFX.gold() : SFX.hit(); pulse(c, 1.0, gold ? 120 : 60);
-  removeMeteor(m);
-}
-function endGame() {
-  gameOn = false; phase = 'end'; endT = 9;
-  [...meteors].forEach(m => { explode(m.position, 0xff9a50, 40, 2); removeMeteor(m); });
-  const record = score > best && score > 0;
-  if (record) { best = score; try { localStorage.setItem('openday_vr_record', best); } catch (e) {} }
-  drawFinal(record); SFX.fanfare();
-  const cols = [0x5fe1ff, 0xff3df0, 0xffd54a, 0x7dff7a, 0xff7a30, 0xc58bff];
-  for (let i = 0; i < (record ? 12 : 6); i++) setTimeout(() => {
-    explode(new V3(rand(-3, 3), rand(2.5, 4.5), rand(-6, -3)), cols[i % cols.length], 140, 4.5, 0.09);
-    noise(0.5, 0.25, 3000, 100);
-  }, i * 280);
-}
-function distPointSeg(p, a, b) {
-  tmp2.subVectors(b, a);
-  const t = THREE.MathUtils.clamp(tmp.subVectors(p, a).dot(tmp2) / tmp2.lengthSq(), 0, 1);
-  return tmp.copy(a).addScaledVector(tmp2, t).distanceTo(p);
-}
-
-/* ---------- PULSANTE VR ---------- */
-const vrBtn = document.getElementById('enterVR');
-let session = null;
-if (navigator.xr) {
-  navigator.xr.isSessionSupported('immersive-vr').then(ok => {
-    vrBtn.textContent = ok ? 'ENTRA IN REALTÀ VIRTUALE' : 'VR non disponibile · modalità computer';
-    vrBtn.disabled = !ok;
-  }).catch(() => { vrBtn.textContent = 'VR non disponibile · modalità computer'; });
-} else {
-  vrBtn.textContent = navigator.userAgent && !window.isSecureContext ? 'Serve un indirizzo https per la VR' : 'VR non disponibile · modalità computer';
-}
-vrBtn.addEventListener('click', async () => {
-  initAudio();
-  if (session) { session.end(); return; }
-  try {
-    const s = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'bounded-floor'] });
-    s.addEventListener('end', () => { session = null; vrBtn.textContent = 'ENTRA IN REALTÀ VIRTUALE'; controls.enabled = true; });
-    await renderer.xr.setSession(s);
-    session = s; controls.enabled = false; vrBtn.textContent = 'ESCI DALLA VR';
-    welcomeT = 25; welcome.mesh.visible = true; welcome.mesh.material.opacity = 1;
-  } catch (err) { vrBtn.textContent = 'Errore VR: ' + err.message; }
-});
-
-/* ---------- LOOP PRINCIPALE ---------- */
-const clock = new THREE.Clock();
-renderer.setAnimationLoop(() => {
-  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
-  if (!renderer.xr.isPresenting) controls.update();
-  camInfo();
-
-  // Sole
-  sun.rotation.y += dt * 0.05;
-  const sp = 1 + Math.sin(t * 1.3) * 0.04;
-  glow1.scale.setScalar(4.4 * sp); glow2.scale.setScalar(10 * (1 + Math.sin(t * 0.7) * 0.06));
-  title.mesh.position.y = 4.3 + Math.sin(t * 0.6) * 0.08;
-  title.mesh.visible = phase === 'idle';
-  platRing.material.opacity = 0.6 + Math.sin(t * 2) * 0.3;
-
-  // Hover
-  const hovered = new Set(), targets = getTargets();
-  for (const c of controllers) {
-    const u = c.userData; u.hover = null;
-    const show = renderer.xr.isPresenting && u.connected && !gameOn;
-    u.ray.visible = show; u.dot.visible = false;
-    if (!show) continue;
-    ctrlRay(c, rayO, rayD); raycaster.set(rayO, rayD); raycaster.far = 40;
-    const h = raycaster.intersectObjects(targets, false);
-    if (h.length) { u.hover = h[0].object; hovered.add(u.hover); u.ray.scale.z = h[0].distance; u.dot.position.z = -h[0].distance; u.dot.visible = true; }
-    else u.ray.scale.z = 6;
-  }
-  if (desktopHover && !renderer.xr.isPresenting) hovered.add(desktopHover);
-  buttons.forEach(b => { b.setHover(hovered.has(b.mesh)); const s = b.hover ? 1.06 : 1; b.mesh.scale.lerp(tmp.set(s, s, 1), damp(12, dt)); });
-  sun.material.color.setScalar(hovered.has(sun) ? 1.3 : 1);
-
-  // Pianeti
-  for (const p of planets) {
-    p.angle += p.omega * speedMul * dt;
-    p.mesh.rotation.y += dt * 0.5;
-    if (p.moonPivot) p.moonPivot.rotation.y += dt * 1.2;
-    p.mat.emissive.setHex(hovered.has(p.proxy) ? 0x3a3a3a : 0x000000);
-    let target = 1;
-    switch (p.state) {
-      case 'orbit': orbitPos(p, p.mesh.position); break;
-      case 'return':
-        orbitPos(p, tmp); p.mesh.position.lerp(tmp, damp(3, dt));
-        if (p.mesh.position.distanceTo(tmp) < 0.03) p.state = 'orbit';
-        break;
-      case 'focus': p.mesh.position.lerp(p.focusPos, damp(4, dt)); target = 0.3 / p.d.r; break;
-      case 'grab': {
-        ctrlRay(p.hold, rayO, rayD);
-        const tip = tmp.copy(rayO).addScaledVector(rayD, 0.2);
-        p.vel.lerp(tmp2.subVectors(tip, p.prevTip).divideScalar(Math.max(dt, 1e-3)), 0.5);
-        p.prevTip.copy(tip);
-        p.mesh.position.lerp(tip, damp(16, dt)); target = 0.11 / p.d.r; break;
-      }
-      case 'fly':
-        p.mesh.position.addScaledVector(p.vel, dt); p.vel.multiplyScalar(0.985);
-        p.mesh.rotation.y += dt * 4; target = 0.11 / p.d.r;
-        if ((p.flyT -= dt) <= 0) p.state = 'return';
-        break;
-    }
-    p.scale += (target - p.scale) * damp(5, dt);
-    p.mesh.scale.setScalar(p.scale);
-    p.label.visible = p.state !== 'focus';
-    p.label.position.copy(p.mesh.position).y += p.d.r * p.scale + 0.14;
-  }
-
-  // Pannello info (effetto "pop")
-  if (info.mesh.visible) { infoPop = Math.min(infoPop + dt * 4, 1); const s = 1 - Math.pow(1 - infoPop, 3); info.mesh.scale.setScalar(0.2 + 0.8 * s); }
-
-  // Benvenuto
-  if (welcomeT > 0) {
-    welcomeT -= dt;
-    welcome.mesh.material.opacity = Math.min(1, welcomeT / 0.8);
-    welcome.mesh.position.y = 1.5 + Math.sin(t * 1.2) * 0.02;
-    if (welcomeT <= 0) welcome.mesh.visible = false;
-  }
-
-  // Spade laser
-  for (const c of controllers) {
-    const sb = c.userData.saber;
-    sb.scale.z += ((gameOn ? 1 : 0.001) - sb.scale.z) * damp(10, dt);
-    sb.visible = sb.scale.z > 0.01 && renderer.xr.isPresenting;
-    if (sb.visible) sb.children[1].material.opacity = 0.42 + Math.sin(t * 30 + c.id) * 0.08;
-  }
-
-  // Gioco
-  if (gameOn) {
-    if (phase === 'countdown') {
-      countT -= dt;
-      const n = Math.ceil(countT);
-      if (n !== lastCount) { lastCount = n; if (n > 0) { SFX.count(); drawBig(String(n)); } else { SFX.go(); drawBig('VIA!', '#7dff7a'); } }
-      if (countT <= -0.7) { phase = 'play'; spawnT = 0.3; hudT = 0; }
-    } else {
-      gameT -= dt; spawnT -= dt;
-      if (spawnT <= 0) {
-        spawnMeteor();
-        const prog = 1 - gameT / DURATA_GIOCO;
-        spawnT = THREE.MathUtils.lerp(1.1, 0.38, prog) * rand(0.7, 1.3);
-        if (prog > 0.5 && Math.random() < 0.3) spawnMeteor();
-      }
-      if ((hudT -= dt) <= 0) { drawHUD(); hudT = 0.1; }
-      if (gameT <= 0) endGame();
-    }
-  } else if (phase === 'end') {
-    if ((endT -= dt) <= 0) { phase = 'idle'; board.mesh.visible = false; menu.visible = true; }
-  }
-
-  // Meteore
-  const blades = [];
-  if (gameOn && renderer.xr.isPresenting) for (const c of controllers) {
-    if (!c.userData.connected) continue;
-    ctrlRay(c, rayO, rayD);
-    blades.push({ c, a: rayO.clone(), b: rayO.clone().addScaledVector(rayD, BLADE) });
-  }
-  for (let i = meteors.length - 1; i >= 0; i--) {
-    const m = meteors[i], u = m.userData;
-    m.position.addScaledVector(u.vel, dt);
-    m.rotation.x += u.spin.x * dt; m.rotation.y += u.spin.y * dt; m.rotation.z += u.spin.z * dt;
-    let hit = null;
-    for (const bl of blades) if (distPointSeg(m.position, bl.a, bl.b) < u.r + 0.06) { hit = bl.c; break; }
-    if (hit) { destroyMeteor(m, hit); continue; }
-    if (m.position.z > camPos.z + 0.9) { removeMeteor(m); combo = 0; SFX.miss(); }
-  }
-
-  // Esplosioni
-  for (let i = explosions.length - 1; i >= 0; i--) {
-    const e = explosions[i]; e.life -= dt * 1.1;
-    const pa = e.pts.geometry.attributes.position;
-    for (let k = 0; k < e.V.length; k++) {
-      const v = e.V[k]; v.multiplyScalar(0.965); v.y -= dt * 0.8;
-      pa.setXYZ(k, pa.getX(k) + v.x * dt, pa.getY(k) + v.y * dt, pa.getZ(k) + v.z * dt);
-    }
-    pa.needsUpdate = true;
-    e.pts.material.opacity = Math.max(e.life, 0);
-    e.flash.material.opacity = Math.max(e.life * 2 - 1, 0); e.flash.scale.setScalar(0.3 + (1 - e.life) * 2);
-    if (e.life <= 0) {
-      scene.remove(e.pts, e.flash); e.pts.geometry.dispose(); e.pts.material.dispose(); e.flash.material.dispose();
-      explosions.splice(i, 1);
-    }
-  }
-  for (let i = pops.length - 1; i >= 0; i--) {
-    const p = pops[i]; p.life -= dt * 1.1; p.s.position.y += dt * 0.6; p.s.material.opacity = Math.max(p.life, 0);
-    if (p.life <= 0) { scene.remove(p.s); p.s.material.dispose(); pops.splice(i, 1); }
-  }
-
-  // Stelle cadenti
-  if ((shootT -= dt) <= 0) { spawnShootingStar(); shootT = rand(2.5, 6); }
-  for (let i = shooting.length - 1; i >= 0; i--) {
-    const s = shooting[i]; s.life -= dt; s.pos.addScaledVector(s.dir, dt);
-    const pa = s.l.geometry.attributes.position;
-    pa.setXYZ(0, s.pos.x, s.pos.y, s.pos.z);
-    pa.setXYZ(1, s.pos.x - s.dir.x * 0.12, s.pos.y - s.dir.y * 0.12, s.pos.z - s.dir.z * 0.12);
-    pa.needsUpdate = true;
-    s.l.material.opacity = Math.min(1, s.life * 2);
-    if (s.life <= 0) { scene.remove(s.l); s.l.geometry.dispose(); s.l.material.dispose(); shooting.splice(i, 1); }
-  }
-
-  renderer.render(scene, camera);
-});
+  <footer>
+    Apri un gioco e premi <b>ENTRA IN REALTÀ VIRTUALE</b>. Per tornare qui, esci dalla VR e tocca <b>← Menu giochi</b>.
+  </footer>
+</main>
+<script>
+  // cielo stellato animato
+  const cv = document.getElementById('stars'), c = cv.getContext('2d');
+  let W, H, stars = [];
+  function resize() { W = cv.width = innerWidth; H = cv.height = innerHeight; stars = Array.from({ length: Math.round(W * H / 5000) }, () => ({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.4 + .2, p: Math.random() * 6, s: Math.random() * .6 + .2 })); }
+  addEventListener('resize', resize); resize();
+  (function draw(t) {
+    c.clearRect(0, 0, W, H);
+    for (const s of stars) { c.globalAlpha = .35 + .65 * Math.abs(Math.sin(t / 1000 * s.s + s.p)); c.fillStyle = '#fff'; c.beginPath(); c.arc(s.x, s.y, s.r, 0, 7); c.fill(); }
+    requestAnimationFrame(draw);
+  })(0);
 </script>
 </body>
 </html>
