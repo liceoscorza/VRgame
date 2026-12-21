@@ -1,0 +1,143 @@
+TESTI DELLA VOCE NARRANTE
+Per usare voci vere (ad esempio quelle degli studenti), registrate ogni testo e salvatelo
+in formato MP3 con lo stesso nome del file, poi sostituitelo nella cartella audio.
+Il numero dopo il nome indica lo strato: 0 = il più interno.
+
+[sole.mp3]
+Il Sole è la nostra stella: un'enorme sfera di gas incandescente, così grande che potrebbe contenere più di un milione di Terre. In superficie ci sono circa cinquemilacinquecento gradi, ma nel nucleo si arriva a quindici milioni di gradi. La sua gravità è quasi ventotto volte quella terrestre. La sua luce impiega circa otto minuti per arrivare fino a noi.
+
+[sole-0.mp3]
+Nucleo. Qui avviene la fusione nucleare: l'idrogeno si trasforma in elio e produce l'energia che illumina e scalda la Terra. Temperatura: circa 15 milioni di gradi. Spessore: raggio di circa 175000 chilometri.
+
+[sole-1.mp3]
+Zona radiativa. L'energia avanza sotto forma di luce, rimbalzando di particella in particella: per attraversarla possono servire decine di migliaia di anni! Temperatura: da 7 a 2 milioni di gradi. Spessore: circa 300000 chilometri.
+
+[sole-2.mp3]
+Zona convettiva. Il gas caldo sale, si raffredda e riscende, proprio come l'acqua che bolle in una pentola. Temperatura: da 2 milioni a circa 5700 gradi. Spessore: circa 200000 chilometri.
+
+[sole-3.mp3]
+Fotosfera. È la superficie che vediamo. Le zone più scure sono le macchie solari, un po' più fredde del resto. Temperatura: circa 5500 gradi. Spessore: circa 500 chilometri.
+
+[sole-4.mp3]
+Cromosfera. Uno strato rossastro che si vede durante le eclissi totali di Sole. Temperatura: da circa 4000 a 20000 gradi. Spessore: circa 2000 chilometri.
+
+[sole-5.mp3]
+Corona. È molto più calda della superficie: perché sia così calda è uno dei misteri che gli scienziati stanno ancora studiando. Temperatura: da 1 a 3 milioni di gradi. Spessore: milioni di chilometri nello spazio.
+
+[mercurio.mp3]
+Mercurio è il pianeta più piccolo e il più vicino al Sole. Un suo anno dura appena ottantotto giorni. Non ha quasi atmosfera: di giorno si arriva a quattrocentotrenta gradi, di notte si scende a meno centottanta. La sua gravità è circa un terzo di quella terrestre. Dentro nasconde un enorme nucleo di ferro.
+
+[mercurio-0.mp3]
+Nucleo interno. Il cuore di Mercurio è di metallo. Rispetto alla sua grandezza, ha il nucleo più grande di tutti i pianeti. Temperatura: oltre 1500 gradi , secondo le stime. Spessore: raggio di circa 1000 chilometri , secondo le stime.
+
+[mercurio-1.mp3]
+Nucleo esterno. Il metallo liquido in movimento produce un debole campo magnetico. Temperatura: oltre 1500 gradi , secondo le stime. Spessore: circa 1000 chilometri , secondo le stime.
+
+[mercurio-2.mp3]
+Mantello. Uno strato di roccia sottile rispetto al nucleo gigante. Temperatura: centinaia di gradi. Spessore: circa 400 chilometri.
+
+[mercurio-3.mp3]
+Crosta. Piena di crateri: senza atmosfera non c'è nessuno scudo che fermi i meteoriti. Temperatura: da meno 180 a 430 gradi in superficie. Spessore: circa 35 chilometri.
+
+[venere.mp3]
+Venere è il pianeta più caldo del Sistema Solare: in superficie ci sono circa quattrocentosessantacinque gradi, abbastanza per fondere il piombo. È avvolta da nubi di acido solforico, e la sua atmosfera è così densa che la pressione è novantadue volte quella terrestre. Ruota al contrario rispetto alla Terra, e così lentamente che un suo giorno dura più di un suo anno.
+
+[venere-0.mp3]
+Nucleo. Simile a quello della Terra, ma Venere non ha un campo magnetico come il nostro. Temperatura: circa 5000 gradi , secondo le stime. Spessore: raggio di circa 3000 chilometri.
+
+[venere-1.mp3]
+Mantello. Le rocce calde del mantello alimentano i moltissimi vulcani della superficie. Temperatura: migliaia di gradi. Spessore: circa 2900 chilometri.
+
+[venere-2.mp3]
+Crosta. Una superficie rovente fatta di pianure vulcaniche: più calda di un forno per la pizza! Temperatura: circa 465 gradi. Spessore: circa 30 chilometri.
+
+[venere-3.mp3]
+Atmosfera. Al suolo la pressione è 92 volte quella della Terra: come stare a 900 metri sott'acqua. Temperatura: da 465 gradi al suolo a sotto zero in alto. Spessore: circa 250 chilometri.
+
+[terra.mp3]
+La Terra è il nostro pianeta, l'unico che conosciamo dove esiste la vita. Per il settantuno per cento è coperta d'acqua. L'atmosfera ci fa respirare e ci protegge, mentre il ferro liquido del nucleo crea un campo magnetico che ci ripara dai raggi del Sole. Al centro, il nucleo interno è caldo quasi come la superficie del Sole.
+
+[terra-0.mp3]
+Nucleo interno. È caldo quasi come la superficie del Sole, ma resta solido perché è schiacciato da una pressione enormemente alta. Temperatura: circa 5200 gradi. Spessore: raggio di circa 1220 chilometri.
+
+[terra-1.mp3]
+Nucleo esterno. Il ferro liquido in movimento genera il campo magnetico che ci protegge e fa funzionare le bussole. Temperatura: tra 4000 e 5000 gradi circa. Spessore: circa 2260 chilometri.
+
+[terra-2.mp3]
+Mantello. Si muove di pochi centimetri all'anno e trascina le placche dei continenti: è da qui che nascono vulcani e terremoti. Temperatura: da circa 500 a 4000 gradi. Spessore: circa 2900 chilometri.
+
+[terra-3.mp3]
+Crosta. È sottile come la buccia di una mela: è lo strato su cui viviamo, con oceani e continenti. Temperatura: da 15 gradi in superficie a circa 1000 gradi alla base. Spessore: da 5 chilometri , sotto gli oceani, a 70 chilometri , sotto le montagne,.
+
+[terra-4.mp3]
+Atmosfera. Ci fa respirare, ci protegge dai raggi del Sole e brucia le piccole meteore: sono le stelle cadenti! Temperatura: da 15 gradi al suolo fino a circa meno 90 gradi. Spessore: circa 100 chilometri fino allo spazio.
+
+[marte.mp3]
+Marte è il pianeta rosso: il suo colore viene dalla ruggine che ricopre il suolo. È freddo, con una temperatura media di meno sessantacinque gradi, e ha un'atmosfera sottilissima. La gravità è poco più di un terzo di quella terrestre: qui potresti saltare quasi tre volte più in alto. Ospita il vulcano più alto del Sistema Solare, l'Olympus Mons.
+
+[marte-0.mp3]
+Nucleo. Le sue dimensioni sono state misurate dal lander InSight della NASA, ascoltando i terremoti marziani. Temperatura: circa 2000 gradi , secondo le stime. Spessore: raggio di circa 1800 chilometri.
+
+[marte-1.mp3]
+Mantello. In passato alimentava vulcani giganteschi come l'Olympus Mons, il più alto del Sistema Solare. Temperatura: fino a circa 1500 gradi. Spessore: circa 1500 chilometri.
+
+[marte-2.mp3]
+Crosta. La ruggine nella polvere colora di rosso tutto il pianeta. Temperatura: media di meno 65 gradi. Spessore: circa 50 chilometri in media.
+
+[marte-3.mp3]
+Atmosfera. Ha meno dell'1 per cento della pressione della Terra: senza tuta spaziale non potremmo respirare. Temperatura: molto fredda. Spessore: sottilissima.
+
+[giove.mp3]
+Giove è il gigante del Sistema Solare: al suo interno ci starebbero circa milletrecento Terre. Non ha una superficie solida, perché è fatto soprattutto di idrogeno ed elio. La sua gravità è due volte e mezzo quella terrestre. Le bande colorate sono nubi spinte da venti fortissimi, e la Grande Macchia Rossa è una tempesta più grande della Terra.
+
+[giove-0.mp3]
+Nucleo. La sonda Juno ha scoperto che il nucleo non è una palla compatta: sembra sciolto negli strati sopra. Temperatura: circa 20000 gradi , secondo le stime. Spessore: senza un confine netto , nucleo diluito,.
+
+[giove-1.mp3]
+Idrogeno metallico. Schiacciato da una pressione enorme, l'idrogeno diventa un metallo liquido che genera il campo magnetico più potente tra i pianeti. Temperatura: decine di migliaia di gradi. Spessore: decine di migliaia di chilometri.
+
+[giove-2.mp3]
+Idrogeno molecolare. Non c'è un suolo: scendendo, il gas diventa sempre più denso fino a diventare liquido. Temperatura: migliaia di gradi. Spessore: circa 20000 chilometri.
+
+[giove-3.mp3]
+Atmosfera. Le bande colorate sono nubi spinte da venti fortissimi. La Grande Macchia Rossa è una tempesta più grande della Terra. Temperatura: circa meno 110 gradi alle nubi. Spessore: lo strato esterno visibile.
+
+[saturno.mp3]
+Saturno è famoso per i suoi splendidi anelli, fatti di miliardi di pezzi di ghiaccio e roccia. È un gigante di gas così leggero che, in una vasca abbastanza grande, galleggerebbe sull'acqua. Un suo giorno dura poco più di dieci ore, ma per fare il giro del Sole impiega quasi trent'anni.
+
+[saturno-0.mp3]
+Nucleo. Un cuore di roccia e ghiaccio nascosto sotto decine di migliaia di chilometri di idrogeno. Temperatura: circa 10000 gradi , secondo le stime. Spessore: alcune volte più grande della Terra , secondo le stime.
+
+[saturno-1.mp3]
+Idrogeno metallico. Come in Giove, l'idrogeno schiacciato diventa metallico e genera il campo magnetico. Temperatura: migliaia di gradi. Spessore: decine di migliaia di chilometri.
+
+[saturno-2.mp3]
+Idrogeno molecolare. Anche qui non c'è un suolo dove atterrare. Temperatura: migliaia di gradi. Spessore: circa 30000 chilometri.
+
+[saturno-3.mp3]
+Atmosfera. Venti fino a 1800 chilometri all'ora e, al polo nord, una tempesta a forma di esagono! Temperatura: circa meno 140 gradi alle nubi. Spessore: lo strato esterno visibile.
+
+[urano.mp3]
+Urano è un gigante di ghiaccio, azzurro per il metano della sua atmosfera. È uno dei pianeti più freddi, con circa meno centonovantacinque gradi. Ha una particolarità unica: ruota sdraiato su un fianco, come una palla che rotola lungo la sua orbita. Per fare un giro attorno al Sole impiega ottantaquattro anni.
+
+[urano-0.mp3]
+Nucleo. Un piccolo cuore di roccia al centro di un pianeta fatto soprattutto di ghiacci. Temperatura: circa 5000 gradi , secondo le stime. Spessore: più piccolo della Terra.
+
+[urano-1.mp3]
+Mantello di ghiacci. Si chiamano ghiacci ma sono caldi e fluidi. Gli scienziati pensano che qui dentro possa piovere diamanti! Temperatura: migliaia di gradi. Spessore: la parte più grande del pianeta.
+
+[urano-2.mp3]
+Atmosfera. Il metano assorbe la luce rossa: per questo Urano ci appare azzurro. Temperatura: circa meno 195 gradi. Spessore: migliaia di chilometri.
+
+[nettuno.mp3]
+Nettuno è il pianeta più lontano dal Sole, a circa quattro miliardi e mezzo di chilometri. È un gigante di ghiaccio blu intenso, dove soffiano i venti più veloci del Sistema Solare: oltre duemila chilometri all'ora. È stato scoperto grazie ai calcoli matematici, prima ancora di essere visto al telescopio.
+
+[nettuno-0.mp3]
+Nucleo. Un nucleo di roccia schiacciato da una pressione enorme. Temperatura: circa 5000 gradi , secondo le stime. Spessore: grande più o meno come la Terra , secondo le stime.
+
+[nettuno-1.mp3]
+Mantello di ghiacci. Un oceano caldissimo e denso, ben diverso dal ghiaccio del freezer. Temperatura: migliaia di gradi. Spessore: la parte più grande del pianeta.
+
+[nettuno-2.mp3]
+Atmosfera. Ha i venti più veloci del Sistema Solare: oltre 2000 chilometri all'ora! Temperatura: circa meno 200 gradi. Spessore: migliaia di chilometri.
+

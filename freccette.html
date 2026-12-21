@@ -834,8 +834,10 @@ function canPick() {
 const currentOwner = () => gameType === 'online' ? myIdx : (S.nPlayers === 1 ? 0 : S.current);
 function press(c, btn) {
   initAudio(); dismissWelcome();
-  const u = c.userData; if (u.dart) return;
-  if (u.hover && btn === 'select') { SFX.click(); pulse(c, 0.4, 30); u.hover.userData.action(); return; }
+  const u = c.userData; if (u.dart || u.drag) return;
+  const dg = u.hover && draggableOf(u.hover);
+  if (dg && btn === 'squeeze') { startDrag(c, dg); return; }
+  if (u.hover && btn === 'select') { if (u.hover.userData.action) { SFX.click(); pulse(c, 0.4, 30); u.hover.userData.action(); } return; }
   if (!canPick()) { if (S.phase === 'play' && gameType === 'online' && S.current !== myIdx) showBanner('ASPETTA IL TUO TURNO', '#ff9bd0', 1.4); return; }
   const d = createDart(currentOwner(), { practice: S.phase === 'waiting' });
   u.dart = d; u.btn = btn; u.hist = [];
@@ -844,6 +846,7 @@ function press(c, btn) {
 }
 function release(c, btn) {
   const u = c.userData, d = u.dart;
+  if (u.drag && btn === 'squeeze') { endDrag(c); return; }
   if (!d || u.btn !== btn) return;
   u.dart = null;
   const { v, w } = releaseVelocity(u.hist);
@@ -874,7 +877,7 @@ function releaseVelocity(hist) {
 
 /* ---------- MENU ---------- */
 const menu = new THREE.Group(); menu.position.set(-0.95, 1.15, -0.4); menu.lookAt(0, 1.15, 0.4); scene.add(menu);
-const menuBg = new Panel(0.7, 0.8, 700, 800);
+const menuBg = new Panel(0.7, 0.98, 700, 980);
 menu.add(menuBg.mesh);
 function drawMenuBg() {
   menuBg.draw((c, w, h) => {
@@ -883,8 +886,9 @@ function drawMenuBg() {
     c.fillStyle = g; c.font = `900 66px ${FONT}`; c.fillText('FRECCETTE', w / 2, 72);
     c.fillStyle = '#ffd23f'; c.font = `600 30px ${FONT}`; c.fillText('Open Day · ' + NOME_SCUOLA, w / 2, 122);
     c.fillStyle = '#c9d4ff'; c.font = `26px ${FONT}`;
-    if (gameType === 'online' && Net.role === 'guest') { c.fillStyle = '#ff9bd0'; c.fillText('Le opzioni le sceglie il Giocatore 1', w / 2, 715); }
-    else { c.fillText('Tieni premuto il grilletto, lancia', w / 2, 705); c.fillText('con il braccio e rilascia!', w / 2, 742); }
+    if (gameType === 'online' && Net.role === 'guest') { c.fillStyle = '#ff9bd0'; c.fillText('Le opzioni le sceglie il Giocatore 1', w / 2, 790); c.fillStyle = '#c9d4ff'; }
+    else { c.fillText('Tieni premuto il grilletto, lancia', w / 2, 775); c.fillText('con il braccio e rilascia!', w / 2, 812); }
+    c.fillText('IMPUGNATURA sul menu: spostalo', w / 2, 865); c.fillText('TASTO A / X: nascondi o richiama il menu', w / 2, 902);
   });
 }
 const buttons = [];
@@ -911,7 +915,8 @@ const bNew = makeButton('NUOVA PARTITA', () => newGame(), ['#ff4fa3', '#ff2f6a']
 const bMode = makeButton('GIOCO: SFIDA 5 TURNI', () => { S.mode = S.mode === 'turni' ? '301' : 'turni'; newGame(); }, ['#ff9a1a', '#ff5a14']);
 const bPlayers = makeButton('GIOCATORI: 1', () => { gameType = gameType === 'solo' ? 'local2' : 'solo'; setLobbySel(gameType); newGame(); }, ['#1f7bff', '#00c2ff']);
 const bDist = makeButton('DISTANZA', () => { S.dist = S.dist === 'pro' ? 'junior' : 'pro'; newGame(); }, ['#5a4bff', '#9b5cff']);
-buttons.forEach((b, i) => { b.mesh.position.set(0, 0.2 - i * 0.12, 0.006); menu.add(b.mesh); });
+const bExit = makeButton('ESCI · ALTRI GIOCHI', () => exitToHome(), ['#3a3f5c', '#5a607f']);
+buttons.forEach((b, i) => { b.mesh.position.set(0, 0.29 - i * 0.115, 0.006); menu.add(b.mesh); });
 function updateMenuLabels() {
   const guest = gameType === 'online' && Net.role === 'guest';
   bMode.setLabel('GIOCO: ' + (S.mode === 'turni' ? 'SFIDA 5 TURNI' : '301'));
@@ -971,6 +976,42 @@ vrBtn.onclick = async () => {
   } catch (err) { vrBtn.textContent = 'Errore VR: ' + err.message; }
 };
 
+
+/* ---------- MENU SPOSTABILE / RICHIAMABILE / USCITA ---------- */
+const draggables = new Set([menu]);
+function draggableOf(o) { while (o) { if (draggables.has(o)) return o; o = o.parent; } return null; }
+function startDrag(c, obj) { c.userData.drag = { obj, parent: obj.parent }; c.attach(obj); SFX.pick(); pulse(c, 0.5, 60); }
+function endDrag(c) {
+  const d = c.userData.drag; if (!d) return; c.userData.drag = null;
+  d.parent.attach(d.obj);
+  const cp = new THREE.Vector3(), op = new THREE.Vector3(); camera.getWorldPosition(cp); d.obj.getWorldPosition(op);
+  d.obj.lookAt(cp.x, op.y, cp.z); SFX.click();
+}
+function toggleMenu() {
+  menu.visible = !menu.visible;
+  if (menu.visible) {
+    const cp = new THREE.Vector3(), f = new THREE.Vector3(), r = new THREE.Vector3();
+    camera.getWorldPosition(cp); camera.getWorldDirection(f); f.y = 0; if (f.lengthSq() < 1e-4) f.set(0, 0, -1); f.normalize();
+    r.crossVectors(f, THREE.Object3D.DEFAULT_UP).normalize();
+    const pos = cp.clone().addScaledVector(f, 0.75).addScaledVector(r, -0.35); pos.y -= 0.3;
+    menu.position.copy(menu.parent.worldToLocal(pos)); menu.lookAt(cp.x, pos.y, cp.z);
+  }
+  SFX.click();
+}
+function exitToHome() {
+  const go = () => { location.href = 'index.html'; };
+  if (session) { session.end().then(go, go); setTimeout(go, 800); } else go();
+}
+addEventListener('keydown', e => { if (e.code === 'KeyM') toggleMenu(); });
+function pollButtons() {
+  if (!renderer.xr.isPresenting) return;
+  controllers.forEach(c => {
+    const gp = c.userData.input && c.userData.input.gamepad; if (!gp) return;
+    const pr = !!((gp.buttons[4] && gp.buttons[4].pressed) || (gp.buttons[5] && gp.buttons[5].pressed));
+    if (pr && !c.userData.btnDown) toggleMenu();
+    c.userData.btnDown = pr;
+  });
+}
 /* ---------- MOUSE (computer) ---------- */
 let charging = false, chargeT = 0, chargeStart = 0, desktopHover = null;
 const powerEl = document.getElementById('power'), markEl = document.getElementById('powerMark');
@@ -981,7 +1022,7 @@ const aimPlane = new THREE.Plane(new V3(0, 0, 1), 0), aimPoint = new V3();
 renderer.domElement.addEventListener('pointermove', e => {
   if (renderer.xr.isPresenting) return;
   mouse.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); raycaster.setFromCamera(mouse, camera);
-  const h = raycaster.intersectObjects(buttons.map(b => b.mesh), false); desktopHover = h.length ? h[0].object : null;
+  const h = raycaster.intersectObjects(menu.visible ? buttons.map(b => b.mesh) : [], false); desktopHover = h.length ? h[0].object : null;
   aimPlane.constant = -boardZ;
   if (raycaster.ray.intersectPlane(aimPlane, aimPoint)) { aimRing.visible = !desktopHover; aimRing.position.set(aimPoint.x, aimPoint.y - boardY, 0.004); }
   renderer.domElement.style.cursor = desktopHover ? 'pointer' : 'crosshair';
@@ -1016,7 +1057,7 @@ const camPos = new V3();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime, now = performance.now() / 1000;
   if (!renderer.xr.isPresenting) controls.update();
-  camera.getWorldPosition(camPos);
+  camera.getWorldPosition(camPos); pollButtons();
   ocheGlow.material.opacity = 0.35 + Math.sin(t * 3) * 0.2;
 
   // arbitro: fine turno
@@ -1036,9 +1077,9 @@ renderer.setAnimationLoop(() => {
     if (u.dart) {
       const d = u.dart; d.p.copy(rayO).addScaledVector(rayD, 0.05); d.q.copy(tmpQ);
       u.hist.push({ p: d.p.clone(), q: d.q.clone(), t: now }); while (u.hist.length > 20) u.hist.shift();
-    } else {
+    } else if (!u.drag) {
       raycaster.set(rayO, rayD); raycaster.far = 3;
-      const h = raycaster.intersectObjects(bm, false);
+      const h = raycaster.intersectObjects(menu.visible ? [...bm, menuBg.mesh] : [], false);
       if (h.length) { u.hover = h[0].object; hovered.add(u.hover); u.ray.visible = true; u.ray.scale.z = h[0].distance; u.dot.visible = true; u.dot.position.z = -h[0].distance; }
     }
   }

@@ -347,14 +347,14 @@ function makeButton(label, action, cols, opt = {}) {
 
 /* ---------- MENU (viaggia con te) ---------- */
 const menu = new THREE.Group(); menu.position.set(-0.85, 1.2, -0.55); menu.lookAt(0, 1.2, 0.3); rig.add(menu);
-const menuBg = new Panel(0.7, 0.82, 700, 820);
+const menuBg = new Panel(0.7, 0.98, 700, 980);
 menuBg.draw((c, w, h) => {
   card(c, w, h, '#7fe3ff'); c.textAlign = 'center'; c.textBaseline = 'middle';
   const g = c.createLinearGradient(150, 0, w - 150, 0); g.addColorStop(0, '#5fe1ff'); g.addColorStop(1, '#c58bff');
   c.fillStyle = g; c.font = `900 66px ${FONT}`; c.fillText('OPEN DAY', w / 2, 62);
   c.fillStyle = '#ffd27a'; c.font = `600 30px ${FONT}`; c.fillText(NOME_SCUOLA, w / 2, 110);
   c.fillStyle = '#c9d4ff'; c.font = `24px ${FONT}`;
-  ['LEVETTA SINISTRA: vola nello spazio', 'LEVETTA DESTRA: gira · sali e scendi', 'GRILLETTO su un pianeta: guardaci dentro', 'IMPUGNATURA: afferralo e lancialo'].forEach((s, i) => c.fillText(s, w / 2, 668 + i * 36));
+  ['LEVETTA SINISTRA: vola nello spazio', 'LEVETTA DESTRA: gira · sali e scendi', 'GRILLETTO su un pianeta: guardaci dentro', 'IMPUGNATURA: afferra pianeti e pannelli', 'TASTO A / X: nascondi o richiama il menu'].forEach((s, i) => c.fillText(s, w / 2, 768 + i * 38));
 });
 menu.add(menuBg.mesh);
 let speedMul = 1;
@@ -362,7 +362,8 @@ const bGame = makeButton('PIOGGIA DI METEORE', () => startGame(), ['#ff6a3d', '#
 const bSpeed = makeButton('VELOCITÀ ORBITE: x1', () => { speedMul = speedMul === 1 ? 10 : 1; bSpeed.setLabel('VELOCITÀ ORBITE: x' + speedMul); }, ['#1f7bff', '#00c2ff']);
 const bReset = makeButton('RIMETTI IN ORBITA', () => resetPlanets(), ['#5a4bff', '#9b5cff']);
 const bHome = makeButton('TORNA ALLA BASE', () => goHome(), ['#14a37f', '#1fd1a0']);
-[bGame, bSpeed, bReset, bHome].forEach((b, i) => { b.mesh.position.set(0, 0.2 - i * 0.12, 0.006); menu.add(b.mesh); menuButtons.push(b); });
+const bExit = makeButton('ESCI · ALTRI GIOCHI', () => exitToHome(), ['#3a3f5c', '#5a607f']);
+[bGame, bSpeed, bReset, bHome, bExit].forEach((b, i) => { b.mesh.position.set(0, 0.29 - i * 0.115, 0.006); menu.add(b.mesh); menuButtons.push(b); });
 
 /* ---------- BENVENUTO ---------- */
 const welcome = new Panel(1.3, 0.76, 1300, 760);
@@ -370,7 +371,7 @@ welcome.draw((c, w) => {
   card(c, w, 760, '#ffd27a'); c.textAlign = 'center'; c.textBaseline = 'middle';
   c.fillStyle = '#ffd27a'; c.font = `900 92px ${FONT}`; c.fillText('Benvenuti!', w / 2, 100);
   c.fillStyle = '#fff'; c.font = `38px ${FONT}`;
-  ['Con la LEVETTA SINISTRA voli liberamente nello spazio,', 'con la DESTRA giri e sali o scendi.', 'Punta un pianeta o il Sole e premi il GRILLETTO:', 'si aprirà davanti a te per mostrarti i suoi strati!', 'Con l\'IMPUGNATURA puoi afferrare i pianeti e lanciarli.'].forEach((s, i) => c.fillText(s, w / 2, 215 + i * 62));
+  ['Con la LEVETTA SINISTRA voli liberamente nello spazio,', 'con la DESTRA giri e sali o scendi.', 'Punta un pianeta o il Sole e premi il GRILLETTO:', 'si aprirà davanti a te per mostrarti i suoi strati!', 'Con l\'IMPUGNATURA afferri pianeti e pannelli. Tasto A/X: menu.'].forEach((s, i) => c.fillText(s, w / 2, 215 + i * 62));
   c.fillStyle = '#ff9a7a'; c.font = `700 40px ${FONT}`; c.fillText('Nel menu a sinistra: la PIOGGIA DI METEORE!', w / 2, 560);
   c.fillStyle = '#8191c4'; c.font = `30px ${FONT}`; c.fillText('Premi il grilletto per iniziare', w / 2, 680);
 });
@@ -430,6 +431,26 @@ function pickVoice() { try { const vs = speechSynthesis.getVoices(); itVoice = v
 try { speechSynthesis.onvoiceschanged = pickVoice; pickVoice(); } catch (e) {}
 function say(txt) { try { if (!('speechSynthesis' in window)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(txt); u.lang = 'it-IT'; if (itVoice) u.voice = itVoice; u.rate = 1; speechSynthesis.speak(u); } catch (e) {} }
 function stopVoice() { try { speechSynthesis.cancel(); } catch (e) {} }
+/* Voce narrante: file MP3 nella cartella audio/ (se mancano si usa la sintesi vocale del browser) */
+const AUDIO_DIR = 'audio/', voiceCache = {};
+let voiceSrc = null, voiceKey = null;
+function duck(on) { if (master && actx) master.gain.setTargetAtTime(on ? 0.3 : 0.8, actx.currentTime, 0.15); }
+async function narrate(key, fallback) {
+  initAudio(); stopNarration(); voiceKey = key; setListen(true);
+  try {
+    if (!actx) throw new Error('audio');
+    let buf = voiceCache[key];
+    if (!buf) { const r = await fetch(AUDIO_DIR + key + '.mp3'); if (!r.ok) throw new Error('404'); buf = voiceCache[key] = await actx.decodeAudioData(await r.arrayBuffer()); }
+    if (voiceKey !== key) return;
+    const src = actx.createBufferSource(); src.buffer = buf;
+    const g = actx.createGain(); g.gain.value = 1.5; src.connect(g).connect(actx.destination);
+    src.onended = () => { if (voiceSrc === src) { voiceSrc = null; voiceKey = null; duck(false); setListen(false); } };
+    src.start(); voiceSrc = src; duck(true);
+  } catch (e) { if (voiceKey === key) { say(fallback); setTimeout(() => { if (voiceKey === key) { voiceKey = null; setListen(false); } }, 6000); } }
+}
+function stopNarration() { voiceKey = null; if (voiceSrc) { try { voiceSrc.onended = null; voiceSrc.stop(); } catch (e) {} voiceSrc = null; } stopVoice(); duck(false); setListen(false); }
+function setListen(on) { if (typeof bListen !== 'undefined') bListen.setLabel(on ? 'STOP VOCE' : 'ASCOLTA'); }
+const slugOf = b => b.nome.toLowerCase();
 
 /* =========================================================
    LABORATORIO: il corpo celeste sezionato
@@ -514,7 +535,7 @@ function setWedge(w) {
   }
 }
 function openLab(b) {
-  initAudio(); stopVoice();
+  initAudio(); stopNarration();
   body = b; buildLab(b);
   exploded = false; selLayer = -1; labT = 0; dropRes = null;
   bSplit.setLabel('SEPARA GLI STRATI');
@@ -532,9 +553,11 @@ function openLab(b) {
     if (i >= 0) { btn.layerIdx = i; btn.setLabel(b.strati[i].n, b.strati[i].col); btn.setActive(false); }
   });
   SFX.whoosh(); setTimeout(() => SFX.open(), 700);
-  say(b.intro);
+  layerPanel.mesh.position.set(-1.2, 0.02, 0.3); layerPanel.mesh.rotation.set(0, 0.5, 0);
+  dataPanel.mesh.position.set(1.2, 0.02, 0.3); dataPanel.mesh.rotation.set(0, -0.5, 0);
+  setTimeout(() => { if (body === b && lab.visible) narrate(slugOf(b), b.intro); }, 1000);
 }
-function closeLab() { lab.visible = false; body = null; stopVoice(); }
+function closeLab() { lab.visible = false; body = null; stopNarration(); }
 function toggleExplode() { exploded = !exploded; bSplit.setLabel(exploded ? 'RICOMPONI' : 'SEPARA GLI STRATI'); SFX.explode(); }
 function selectLayer(i) {
   if (i === undefined || i < 0) return;
@@ -545,12 +568,13 @@ function selectLayer(i) {
   });
   layerBtns.forEach(b => b.setActive(b.layerIdx === selLayer && b.mesh.visible));
   drawLayers(); SFX.layer();
-  if (selLayer >= 0) { const s = body.strati[selLayer]; say(s.n + '. ' + s.desc); } else stopVoice();
+  if (selLayer >= 0) { const s = body.strati[selLayer]; narrate(slugOf(body) + '-' + selLayer, s.n + '. ' + s.desc); } else stopNarration();
 }
 function listen() {
   if (!body) return;
-  if (selLayer >= 0) { const s = body.strati[selLayer]; say(s.n + '. Temperatura: ' + s.t + '. ' + s.desc); }
-  else say(body.intro + ' La gravità è ' + fmt(body.dati.g / 9.81, 2) + ' volte quella della Terra.');
+  if (voiceKey) { stopNarration(); return; }
+  if (selLayer >= 0) { const s = body.strati[selLayer]; narrate(slugOf(body) + '-' + selLayer, s.n + '. Temperatura: ' + s.t + '. ' + s.desc); }
+  else narrate(slugOf(body), body.intro);
 }
 function drawLayers() {
   const b = body; if (!b) return;
@@ -667,17 +691,17 @@ const camPos = new V3(), camFwd = new V3(), tmp = new V3(), tmp2 = new V3(), ray
 function camFwdH(out) { camera.getWorldDirection(out); out.y = 0; if (out.lengthSq() < 1e-4) out.set(0, 0, -1); return out.normalize(); }
 function ctrlRay(c, o, d) { c.updateMatrixWorld(true); o.setFromMatrixPosition(c.matrixWorld); d.set(0, 0, -1).applyQuaternion(c.getWorldQuaternion(tmpQ)); }
 function getTargets() {
-  if (gameOn) return [];
+  if (gameOn) return menu.visible ? [...menuButtons.map(b => b.mesh), menuBg.mesh] : [];
   const t = [sun];
   planets.forEach(p => { if (p.state !== 'fly') t.push(p.proxy); });
-  if (menu.visible) menuButtons.forEach(b => t.push(b.mesh));
-  if (lab.visible && lab.scale.x > 0.9) { labButtons.forEach(b => { if (b.mesh.visible) t.push(b.mesh); }); layers.forEach(L => { t.push(L.shell); if (L.capA.visible) t.push(L.capA, L.capB); }); }
+  if (menu.visible) { menuButtons.forEach(b => t.push(b.mesh)); t.push(menuBg.mesh); }
+  if (lab.visible && lab.scale.x > 0.9) { t.push(layerPanel.mesh, dataPanel.mesh); labButtons.forEach(b => { if (b.mesh.visible) t.push(b.mesh); }); layers.forEach(L => { t.push(L.shell); if (L.capA.visible) t.push(L.capA, L.capB); }); }
   return t;
 }
 
 /* ---------- INTERAZIONE ---------- */
 function dismissWelcome() { if (welcomeT > 0.8) welcomeT = 0.8; }
-function onSelectStart(e) { initAudio(); dismissWelcome(); const c = e.target; if (gameOn) return; handleSelect(c.userData.hover ? c.userData.hover.userData : null, c); }
+function onSelectStart(e) { initAudio(); dismissWelcome(); const c = e.target; if (gameOn && !(c.userData.hover && c.userData.hover.userData.kind === 'button')) return; handleSelect(c.userData.hover ? c.userData.hover.userData : null, c); }
 function handleSelect(ud, c) {
   if (!ud) return;
   if (ud.kind === 'button') { SFX.click(); pulse(c, 0.5, 40); ud.action(); return; }
@@ -685,12 +709,38 @@ function handleSelect(ud, c) {
   if (ud.kind === 'sun') { pulse(c, 0.6, 120); openLab(SOLE); return; }
   if (ud.kind === 'planet') { if (ud.p.state === 'grab') return; pulse(c, 0.4, 60); openLab(ud.p.d); }
 }
+/* Pannelli spostabili con l'impugnatura */
+const draggables = new Set([menu, layerPanel.mesh, dataPanel.mesh]);
+function draggableOf(o) { while (o) { if (draggables.has(o)) return o; o = o.parent; } return null; }
+function startDrag(c, obj) { c.userData.drag = { obj, parent: obj.parent }; c.attach(obj); SFX.grab(); pulse(c, 0.5, 60); }
+function endDrag(c) {
+  const d = c.userData.drag; if (!d) return; c.userData.drag = null;
+  d.parent.attach(d.obj);
+  camera.getWorldPosition(camPos); d.obj.getWorldPosition(tmp);
+  d.obj.lookAt(camPos.x, tmp.y, camPos.z); SFX.click();
+}
+function toggleMenu() {
+  menu.visible = !menu.visible;
+  if (menu.visible) {
+    camera.getWorldPosition(camPos); camFwdH(camFwd); _right.crossVectors(camFwd, THREE.Object3D.DEFAULT_UP).normalize();
+    tmp.copy(camPos).addScaledVector(camFwd, 0.75).addScaledVector(_right, -0.35); tmp.y -= 0.3;
+    menu.position.copy(rig.worldToLocal(tmp.clone())); menu.lookAt(camPos.x, tmp.y, camPos.z);
+  }
+  SFX.click();
+}
+function exitToHome() {
+  stopNarration();
+  const go = () => { location.href = 'index.html'; };
+  if (session) { session.end().then(go, go); setTimeout(go, 800); } else go();
+}
 function resetPlanets() { planets.forEach(p => { if (p.hold) { p.hold.userData.holding = null; p.hold = null; } if (p.state !== 'orbit') p.state = 'return'; }); }
 function goHome() { rig.position.set(0, 0, 0); rig.rotation.set(0, 0, 0); camera.position.set(0, 1.7, 1.6); controls.target.set(0, 1.5, -4); controls.update(); SFX.whoosh(); }
 function onSqueezeStart(e) {
   initAudio(); dismissWelcome();
-  const c = e.target; if (gameOn) return;
+  const c = e.target;
   const h = c.userData.hover;
+  const dg = h && draggableOf(h); if (dg) { startDrag(c, dg); return; }
+  if (gameOn) return;
   if (h && h.userData.kind === 'planet') {
     const p = h.userData.p;
     if (p.hold) p.hold.userData.holding = null;
@@ -700,7 +750,8 @@ function onSqueezeStart(e) {
   }
 }
 function onSqueezeEnd(e) {
-  const c = e.target, p = c.userData.holding; if (!p) return;
+  const c = e.target; if (c.userData.drag) { endDrag(c); return; }
+  const p = c.userData.holding; if (!p) return;
   c.userData.holding = null; p.hold = null;
   if (p.vel.length() > 1.0) { p.vel.multiplyScalar(1.7); p.state = 'fly'; p.flyT = 2.6; SFX.whoosh(); } else p.state = 'return';
 }
@@ -714,6 +765,15 @@ function snapTurn(a) {
   rig.updateMatrixWorld(true); _h0.copy(camera.position).applyMatrix4(rig.matrixWorld);
   rig.rotation.y += a; rig.updateMatrixWorld(true); _h1.copy(camera.position).applyMatrix4(rig.matrixWorld);
   rig.position.add(_h0.sub(_h1)); SFX.click();
+}
+addEventListener('keydown', e => { if (e.code === 'KeyM') toggleMenu(); });
+function pollButtons() {
+  controllers.forEach(c => {
+    const gp = c.userData.input && c.userData.input.gamepad; if (!gp) return;
+    const pr = !!((gp.buttons[4] && gp.buttons[4].pressed) || (gp.buttons[5] && gp.buttons[5].pressed));
+    if (pr && !c.userData.btnDown) toggleMenu();
+    c.userData.btnDown = pr;
+  });
 }
 function locomotion(dt) {
   camFwdH(camFwd); _right.crossVectors(camFwd, THREE.Object3D.DEFAULT_UP).normalize();
@@ -874,7 +934,7 @@ vrBtn.addEventListener('click', async () => {
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
-  locomotion(dt);
+  locomotion(dt); if (renderer.xr.isPresenting) pollButtons();
   if (!renderer.xr.isPresenting) controls.update();
   camera.getWorldPosition(camPos); camFwdH(camFwd);
 
@@ -887,7 +947,7 @@ renderer.setAnimationLoop(() => {
   const hovered = new Set(), targets = getTargets();
   for (const c of controllers) {
     const u = c.userData; u.hover = null;
-    const show = renderer.xr.isPresenting && u.connected && !gameOn;
+    const show = renderer.xr.isPresenting && u.connected && (!gameOn || menu.visible);
     u.ray.visible = show; u.dot.visible = false; if (!show) continue;
     ctrlRay(c, rayO, rayD); raycaster.set(rayO, rayD); raycaster.far = 60;
     const h = raycaster.intersectObjects(targets, false);

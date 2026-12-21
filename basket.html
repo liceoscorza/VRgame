@@ -303,9 +303,11 @@ jumbo.mesh.position.set(0, 6.0, -6.47); court.add(jumbo.mesh);
 
 /* ---------- LIVELLI DI DIFFICOLTÀ ---------- */
 const DIFF = {
-  facile:  { label: 'FACILE',  sub: 'Minibasket · aiuto mira forte', D: 3.0,   rim: 2.60, resid: 0.15, cap: 0.35, gain: 1.3 },
-  normale: { label: 'NORMALE', sub: 'Distanza vera · aiuto leggero', D: 4.225, rim: 3.05, resid: 0.45, cap: 1.1,  gain: 1.25 },
-  pro:     { label: 'PRO',     sub: 'Come in NBA · nessun aiuto',     D: 4.225, rim: 3.05, resid: 1,    cap: 99,   gain: 1.15 },
+  // gain: compensa la mancanza del peso del pallone nel controller (in VR si tira un po' più piano)
+  // aim:  quota dell'errore di DIREZIONE laterale corretta (solo entro 20°). Forza e arco restano tuoi.
+  facile:  { label: 'FACILE',  sub: 'Minibasket · aiuto sulla direzione', D: 3.0,   rim: 2.60, gain: 1.12, aim: 0.4,  pw: 0.32 },
+  normale: { label: 'NORMALE', sub: 'Distanza vera · aiuto leggero',      D: 4.225, rim: 3.05, gain: 1.08, aim: 0.15, pw: 0.24 },
+  pro:     { label: 'PRO',     sub: 'Fisica pura · nessun aiuto',         D: 4.225, rim: 3.05, gain: 1.0,  aim: 0,    pw: 0.18 },
 };
 const DIFF_ORDER = ['facile', 'normale', 'pro'];
 let diffKey = 'facile';
@@ -365,7 +367,7 @@ function newBall() {
   const mesh = new THREE.Mesh(ballGeo, ballMat); scene.add(mesh);
   const sh = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.4), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false }));
   sh.rotation.x = -Math.PI / 2; scene.add(sh);
-  const b = { mesh, sh, p: mesh.position, v: new V3(), state: 'held', holder: null, hist: [], spinAxis: new V3(1, 0, 0), spin: 0,
+  const b = { mesh, sh, p: mesh.position, v: new V3(), state: 'held', holder: null, hist: [], w: new V3(), acc: 0,
     touchedRim: false, touchedBoard: false, scored: false, resolved: false, hitFloor: false, age: 0, floorT: 0, fire: false, counts: true };
   balls.push(b);
   if (balls.length > 7) removeBall(balls[0]);
@@ -573,15 +575,14 @@ function drawJumbo() {
 
 /* ---------- MENU ---------- */
 const menu = new THREE.Group(); menu.position.set(-0.95, 1.15, -0.45); menu.lookAt(0, 1.15, 0.35); scene.add(menu);
-const menuBg = new Panel(0.7, 0.8, 700, 800);
+const menuBg = new Panel(0.7, 0.98, 700, 980);
 menuBg.draw((c, w, h) => {
   card(c, w, h, '#ff9a3c'); c.textAlign = 'center'; c.textBaseline = 'middle';
   const g = c.createLinearGradient(150, 0, w - 150, 0); g.addColorStop(0, '#ffb35c'); g.addColorStop(1, '#ff4f7a');
   c.fillStyle = g; c.font = `900 66px ${FONT}`; c.fillText('TIRI LIBERI', w / 2, 72);
   c.fillStyle = '#ffd23f'; c.font = `600 30px ${FONT}`; c.fillText('Open Day · ' + NOME_SCUOLA, w / 2, 122);
   c.fillStyle = '#c9d4ff'; c.font = `26px ${FONT}`;
-  c.fillText('Punta un pulsante e premi il grilletto', w / 2, 715);
-  c.fillText('3 canestri di fila = ON FIRE!', w / 2, 752);
+  ['Punta un pulsante e premi il grilletto', '3 canestri di fila = ON FIRE!', 'IMPUGNATURA sul menu: spostalo', 'TASTO A / X: nascondi o richiama il menu'].forEach((t, i) => c.fillText(t, w / 2, 790 + i * 40));
 });
 menu.add(menuBg.mesh);
 const buttons = [];
@@ -609,7 +610,8 @@ const bDiff = makeButton('LIVELLO: FACILE', () => {
   applyDifficulty(); [...balls].forEach(removeBall); startMode('free'); showFlash(DIFF[diffKey].label, '#7dff7a');
 }, ['#1f7bff', '#00c2ff']);
 makeButton('ALLENAMENTO LIBERO', () => startMode('free'), ['#5a4bff', '#9b5cff']);
-buttons.forEach((b, i) => { b.mesh.position.set(0, 0.2 - i * 0.12, 0.006); menu.add(b.mesh); });
+makeButton('ESCI · ALTRI GIOCHI', () => exitToHome(), ['#3a3f5c', '#5a607f']);
+buttons.forEach((b, i) => { b.mesh.position.set(0, 0.29 - i * 0.115, 0.006); menu.add(b.mesh); });
 
 /* ---------- BENVENUTO ---------- */
 const welcome = new Panel(1.3, 0.72, 1300, 720);
@@ -618,8 +620,9 @@ welcome.draw((c, w, h) => {
   c.fillStyle = '#ffb35c'; c.font = `900 92px ${FONT}`; c.fillText('Pronto a tirare?', w / 2, 105);
   c.fillStyle = '#fff'; c.font = `40px ${FONT}`;
   c.fillText('1. Tieni premuto il GRILLETTO: il pallone ti arriva in mano', w / 2, 235);
-  c.fillText('2. Fai il movimento del tiro, verso l\'alto e in avanti', w / 2, 300);
-  c.fillText('3. RILASCIA il grilletto per lanciare!', w / 2, 365);
+  c.fillText('2. Tira verso l\'alto con un arco alto, come nel basket vero', w / 2, 300);
+  c.fillText('3. RILASCIA il grilletto e accompagna con il polso!', w / 2, 365);
+  c.fillStyle = '#9fd8ff'; c.font = `32px ${FONT}`; c.fillText('Il colpo di polso dà rotazione all\'indietro: il tiro diventa più morbido', w / 2, 415); c.fillStyle = '#fff'; c.font = `40px ${FONT}`;
   c.fillStyle = '#ffd23f'; c.font = `700 40px ${FONT}`; c.fillText('Nel menu a sinistra: sfide e livello di difficoltà', w / 2, 470);
   c.fillStyle = '#8f9bc9'; c.font = `30px ${FONT}`; c.fillText('Premi il grilletto per iniziare', w / 2, 610);
 });
@@ -659,8 +662,10 @@ const holdPoint = (c, out) => { ctrlRay(c, rayO, rayD); return out.copy(rayO).ad
 function press(c, btn) {
   initAudio(); dismissWelcome();
   const u = c.userData;
-  if (u.ball) return;
-  if (u.hover && btn === 'select') { SFX.click(); pulse(c, 0.5, 40); u.hover.userData.action(); return; }
+  if (u.ball || u.drag) return;
+  const dg = u.hover && draggableOf(u.hover);
+  if (dg && btn === 'squeeze') { startDrag(c, dg); return; }
+  if (u.hover && btn === 'select') { if (u.hover.userData.action) { SFX.click(); pulse(c, 0.5, 40); u.hover.userData.action(); } return; }
   if (!rackReady) return;
   const b = newBall(); b.holder = c; u.ball = b; u.btn = btn; u.hist = [];
   holdPoint(c, b.p); b.counts = true;
@@ -669,19 +674,30 @@ function press(c, btn) {
 }
 function release(c, btn) {
   const u = c.userData, b = u.ball;
+  if (u.drag && btn === 'squeeze') { endDrag(c); return; }
   if (!b || u.btn !== btn) return;
   u.ball = null; b.holder = null;
-  // velocità dagli ultimi ~80 ms di movimento
-  const h = u.hist, now = performance.now() / 1000;
-  let v = new V3();
-  if (h.length >= 2) {
-    const last = h[h.length - 1]; let first = h[0];
-    for (const s of h) if (now - s.t <= 0.09) { first = s; break; }
-    if (first === last) first = h[h.length - 2];
-    const dt = Math.max(last.t - first.t, 1e-3);
-    v.subVectors(last.p, first.p).divideScalar(dt);
-  }
-  launch(b, v, c);
+  const { v, w } = releaseMotion(u.hist);
+  launch(b, v, w, c);
+}
+/* Velocità di rilascio: retta di regressione sugli ultimi ~70 ms della traiettoria del pallone
+   (comprende il colpo di polso). Rotazione: dal cambio di orientamento della mano. */
+function releaseMotion(hist) {
+  const v = new V3(), w = new V3();
+  if (hist.length < 3) return { v, w };
+  const tEnd = hist[hist.length - 1].t;
+  let win = hist.filter(s => tEnd - s.t <= 0.07); if (win.length < 3) win = hist.slice(-3);
+  const n_ = win.length; let tm = 0; const pm = new V3();
+  win.forEach(s => { tm += s.t; pm.add(s.p); }); tm /= n_; pm.divideScalar(n_);
+  let den = 0; win.forEach(s => { const d = s.t - tm; den += d * d; v.addScaledVector(tmp.copy(s.p).sub(pm), d); });
+  if (den > 1e-9) v.divideScalar(den); else v.set(0, 0, 0);
+  if (v.length() > 16) v.setLength(16);
+  const a = win[0], b = win[n_ - 1], dt = Math.max(b.t - a.t, 1e-3);
+  const dq = b.q.clone().multiply(a.q.clone().invert()); if (dq.w < 0) { dq.x *= -1; dq.y *= -1; dq.z *= -1; dq.w *= -1; }
+  const ang = 2 * Math.acos(clamp(dq.w, -1, 1)), sn = Math.sqrt(Math.max(1 - dq.w * dq.w, 0));
+  if (sn > 1e-5) w.set(dq.x / sn, dq.y / sn, dq.z / sn).multiplyScalar(ang / dt);
+  if (w.length() > 35) w.setLength(35);
+  return { v, w };
 }
 function idealVelocity(P, angleDeg = 52) {
   const dx = rimC.x - P.x, dz = rimC.z - P.z, d = Math.hypot(dx, dz), h = rimC.y - P.y;
@@ -691,22 +707,18 @@ function idealVelocity(P, angleDeg = 52) {
   const sp = Math.sqrt(G * d * d / den);
   return new V3(dx / d * sp * cs, sp * Math.sin(th), dz / d * sp * cs);
 }
-function launch(b, userV, c) {
+function launch(b, userV, userW, c) {
   const d = DIFF[diffKey];
-  const u = userV.clone().multiplyScalar(d.gain);
-  const ideal = idealVelocity(b.p);
-  let v = u;
-  const toHoop = tmp.subVectors(rimC, b.p).setY(0).normalize();
-  const aimed = u.length() > 2.0 && u.y > 0.3 && u.clone().setY(0).normalize().dot(toHoop) > 0.2;
-  if (ideal && aimed && d.resid < 1) {
-    const resid = u.clone().sub(ideal).multiplyScalar(d.resid);
-    if (resid.length() > d.cap) resid.setLength(d.cap);
-    v = ideal.clone().add(resid);
+  const v = userV.clone().multiplyScalar(d.gain);
+  // aiuto solo sulla direzione orizzontale (piccoli errori laterali), mai su forza e arco
+  const uh = tmp.set(v.x, 0, v.z), sp = uh.length();
+  if (d.aim > 0 && sp > 0.8 && v.y > 0) {
+    const toH = tmp2.subVectors(rimC, b.p).setY(0).normalize(); uh.divideScalar(sp);
+    const ang = Math.atan2(uh.x * toH.z - uh.z * toH.x, uh.x * toH.x + uh.z * toH.z);
+    if (Math.abs(ang) < 0.35) { uh.applyAxisAngle(THREE.Object3D.DEFAULT_UP, -ang * d.aim); v.x = uh.x * sp; v.z = uh.z * sp; }
   }
-  b.v.copy(v); b.state = 'flying'; b.age = 0;
+  b.v.copy(v); b.w.copy(userW); b.state = 'flying'; b.age = 0; b.acc = 0;
   b.fire = onFire;
-  const hz = tmp.copy(v).setY(0);
-  if (hz.lengthSq() > 0.01) { b.spinAxis.crossVectors(hz.normalize(), THREE.Object3D.DEFAULT_UP).normalize(); b.spin = 11; }
   if (v.length() > 1.5 && b.counts && phase === 'play') {
     attempts++; if (mode === 'shots') shotsLeft--; jumboDirty = true;
   } else b.counts = b.counts && v.length() > 1.5 && phase === 'play';
@@ -715,13 +727,13 @@ function launch(b, userV, c) {
 }
 
 /* Mouse (computer / proiettore): tieni premuto e rilascia sul verde */
-let charging = false, chargeT = 0, downOnUI = false, desktopHover = null;
+let charging = false, chargeT = 0, chargeStart = 0, downOnUI = false, desktopHover = null;
 const powerEl = document.getElementById('power'), markEl = document.getElementById('powerMark');
 const mouse = new THREE.Vector2();
 function mouseRay(e) { mouse.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); raycaster.setFromCamera(mouse, camera); raycaster.far = 30; }
 renderer.domElement.addEventListener('pointermove', e => {
   if (renderer.xr.isPresenting) return;
-  mouseRay(e); const h = raycaster.intersectObjects(buttons.map(b => b.mesh), false);
+  mouseRay(e); const h = raycaster.intersectObjects(menu.visible ? buttons.map(b => b.mesh) : [], false);
   desktopHover = h.length ? h[0].object : null; renderer.domElement.style.cursor = desktopHover ? 'pointer' : 'default';
 });
 renderer.domElement.addEventListener('pointerdown', e => {
@@ -730,52 +742,85 @@ renderer.domElement.addEventListener('pointerdown', e => {
   if (desktopHover) { SFX.click(); desktopHover.userData.action(); downOnUI = true; return; }
   downOnUI = false;
   if (!rackReady) return;
-  charging = true; chargeT = 0; powerEl.style.display = 'block';
+  charging = true; chargeT = 0; chargeStart = performance.now(); powerEl.style.display = 'block';
 });
 renderer.domElement.addEventListener('pointerup', e => {
   if (e.button !== 0 || !charging) return;
   charging = false; powerEl.style.display = 'none';
+  chargeT = (performance.now() - chargeStart) / 1000;
   const p = 0.5 - 0.5 * Math.cos(chargeT * Math.PI * 1.3);
   const b = newBall(); b.counts = true;
   camera.getWorldPosition(b.p); camera.getWorldDirection(tmp); b.p.addScaledVector(tmp.setY(0).normalize(), 0.35); b.p.y -= 0.05;
   rackReady = false; rackBall.visible = false; rackT = 0.55;
-  const ideal = idealVelocity(b.p) || new V3(0, 6, -5);
-  const factor = 0.86 + 0.28 * p;
-  const err = (factor - 1) * DIFF[diffKey].resid * (DIFF[diffKey].resid < 1 ? 1 : 1);
-  const v = ideal.clone().multiplyScalar(1 + err).add(new V3(rand(-0.15, 0.15) * DIFF[diffKey].resid, 0, 0));
-  launch(b, v.divideScalar(DIFF[diffKey].gain), null);
+  // direzione: dove punta il mouse; arco 52°; forza: dal tempismo sulla barra
+  mouseRay(e); const dirH = raycaster.ray.direction.clone().setY(0).normalize();
+  const spinW = new V3().crossVectors(dirH, THREE.Object3D.DEFAULT_UP).multiplyScalar(18);   // backspin
+  const spd = solveSpeed(b.p, dirH, 52, spinW) * (1 + (p - 0.5) * DIFF[diffKey].pw);
+  const th = THREE.MathUtils.degToRad(52);
+  const v = dirH.clone().multiplyScalar(spd * Math.cos(th)); v.y = spd * Math.sin(th);
+  launch(b, v.divideScalar(DIFF[diffKey].gain), spinW, null);
 });
 
-/* ---------- FISICA ---------- */
-const n = new V3(), Q = new V3();
-function bounceOff(b, normal, e, fric) {
-  const vn = b.v.dot(normal);
+/* ---------- FISICA ----------
+   Pallone n.7: massa 0,62 kg, raggio 12 cm, sfera cava (I = 2/3·m·R²).
+   Forze in volo: gravità, resistenza dell'aria (Cd 0,47), effetto Magnus dalla rotazione.
+   Urti: impulso normale con coefficiente di restituzione + attrito di Coulomb nel punto di contatto,
+   che scambia velocità e rotazione (il backspin "ammorbidisce" il tiro sul ferro e sul tabellone). */
+const H_STEP = 1 / 240;
+const K_DRAG = 0.5 * 1.2 * 0.47 * Math.PI * BALL_R * BALL_R / 0.62;
+const K_MAG = 0.5 * 1.2 * Math.PI * BALL_R * BALL_R * BALL_R / 0.62;
+const I_FAC = 2 / 3;
+const n = new V3(), Q = new V3(), _r = new V3(), _vc = new V3(), _vt = new V3(), _tq = new V3(), _acc = new V3();
+function airAccel(v, w, out) {
+  const sp = v.length();
+  out.set(0, -G, 0).addScaledVector(v, -K_DRAG * sp);
+  return out.add(_tq.crossVectors(w, v).multiplyScalar(K_MAG));
+}
+function contact(b, nrm, e, mu) {
+  _r.copy(nrm).multiplyScalar(-BALL_R);
+  _vc.crossVectors(b.w, _r).add(b.v);
+  const vn = _vc.dot(nrm);
   if (vn >= 0) return 0;
-  const vnv = normal.clone().multiplyScalar(vn), vt = b.v.clone().sub(vnv);
-  b.v.copy(vt.multiplyScalar(fric)).addScaledVector(normal, -vn * e);
+  const jn = -(1 + e) * vn;
+  b.v.addScaledVector(nrm, jn);
+  frictionImpulse(b, nrm, mu * jn);
   return -vn;
 }
+function frictionImpulse(b, nrm, maxJ) {
+  _r.copy(nrm).multiplyScalar(-BALL_R);
+  _vc.crossVectors(b.w, _r).add(b.v);
+  _vt.copy(_vc).addScaledVector(nrm, -_vc.dot(nrm));
+  const vtl = _vt.length(); if (vtl < 1e-6) return;
+  const jt = Math.min(0.4 * vtl, maxJ); _vt.divideScalar(vtl);
+  b.v.addScaledVector(_vt, -jt);
+  b.w.add(_tq.crossVectors(_r, _vt).multiplyScalar(-jt / (I_FAC * BALL_R * BALL_R)));
+}
+const UP = new V3(0, 1, 0);
 function stepBall(b, h) {
   const prevY = b.p.y;
-  b.v.y -= G * h;
+  b.v.addScaledVector(airAccel(b.v, b.w, _acc), h);
+  b.w.multiplyScalar(1 - 0.03 * h);
   b.p.addScaledVector(b.v, h);
-  // pavimento
+  // pavimento (parquet: restituzione 0,8)
   if (b.p.y < BALL_R) {
     b.p.y = BALL_R;
-    if (b.v.y < 0) {
-      const imp = -b.v.y;
-      b.v.y = imp > 0.4 ? imp * 0.74 : 0; b.v.x *= 0.92; b.v.z *= 0.92;
+    const imp = -b.v.y;
+    if (imp > 0.35) {
+      contact(b, UP, 0.8, 0.55);
       if (imp > 0.5) SFX.bounce(Math.min(imp / 6, 1));
       if (!b.hitFloor) { b.hitFloor = true; if (!b.scored) resolveMiss(b); }
+    } else {
+      b.v.y = 0; frictionImpulse(b, UP, 0.55 * G * h);          // rotolamento
+      b.v.x *= 1 - 0.25 * h; b.v.z *= 1 - 0.25 * h; b.w.multiplyScalar(1 - 0.25 * h);
+      if (!b.hitFloor) { b.hitFloor = true; if (!b.scored) resolveMiss(b); }
     }
-    b.v.x *= 1 - 0.5 * h; b.v.z *= 1 - 0.5 * h;
   }
   // pareti (tribune)
   const dz = court.position.z;
-  if (Math.abs(b.p.x) > 7.6 - BALL_R) { b.p.x = Math.sign(b.p.x) * (7.6 - BALL_R); b.v.x *= -0.5; }
-  if (b.p.z < -8.15 + dz + BALL_R) { b.p.z = -8.15 + dz + BALL_R; b.v.z *= -0.5; }
-  if (b.p.z > 7) { b.p.z = 7; b.v.z *= -0.5; }
-  // ferro
+  if (Math.abs(b.p.x) > 7.6 - BALL_R) { b.p.x = Math.sign(b.p.x) * (7.6 - BALL_R); contact(b, n.set(-Math.sign(b.p.x), 0, 0), 0.5, 0.4); }
+  if (b.p.z < -8.15 + dz + BALL_R) { b.p.z = -8.15 + dz + BALL_R; contact(b, n.set(0, 0, 1), 0.5, 0.4); }
+  if (b.p.z > 7) { b.p.z = 7; contact(b, n.set(0, 0, -1), 0.5, 0.4); }
+  // ferro: toro di raggio 22,5 cm e tubo di 1,1 cm (acciaio: restituzione 0,6)
   if (b.p.distanceToSquared(rimC) < 0.6 * 0.6) {
     let hx = b.p.x - rimC.x, hz = b.p.z - rimC.z, hl = Math.hypot(hx, hz);
     if (hl < 1e-5) { hx = 1; hz = 0; hl = 1; }
@@ -783,28 +828,45 @@ function stepBall(b, h) {
     n.subVectors(b.p, Q); const dist = n.length(), minD = BALL_R + TUBE;
     if (dist < minD && dist > 1e-6) {
       n.divideScalar(dist); b.p.copy(Q).addScaledVector(n, minD);
-      const imp = bounceOff(b, n, 0.55, 0.82);
-      if (imp > 0.3) { SFX.rim(Math.min(imp / 4, 1)); b.touchedRim = true; }
+      const imp = contact(b, n, 0.6, 0.5);
+      if (imp > 0.25) { SFX.rim(Math.min(imp / 4, 1)); b.touchedRim = true; }
     }
   }
-  // tabellone, supporti
+  // tabellone (vetro: restituzione 0,65), staffa, palo
   for (const bx of boxes) {
     Q.set(clamp(b.p.x, bx.min.x, bx.max.x), clamp(b.p.y, bx.min.y, bx.max.y), clamp(b.p.z, bx.min.z, bx.max.z));
     n.subVectors(b.p, Q); const dist = n.length();
     if (dist < BALL_R) {
       if (dist < 1e-6) n.set(0, 0, 1); else n.divideScalar(dist);
       b.p.copy(Q).addScaledVector(n, BALL_R);
-      const imp = bounceOff(b, n, bx.kind === 'board' ? 0.62 : 0.4, 0.88);
-      if (imp > 0.3) { SFX.board(Math.min(imp / 5, 1)); if (bx.kind === 'board') b.touchedBoard = true; }
+      const imp = contact(b, n, bx.kind === 'board' ? 0.65 : 0.4, 0.45);
+      if (imp > 0.25) { SFX.board(Math.min(imp / 5, 1)); if (bx.kind === 'board') b.touchedBoard = true; }
     }
   }
-  // canestro?
+  // canestro: il centro del pallone attraversa il piano del ferro dall'alto, dentro il cerchio
   if (!b.scored && prevY >= rimC.y && b.p.y < rimC.y && b.v.y < 0 && Math.hypot(b.p.x - rimC.x, b.p.z - rimC.z) < RIM_R) onScore(b);
-  // la retina rallenta il pallone
-  if (b.p.y < rimC.y && b.p.y > rimC.y - NET_LEN && Math.hypot(b.p.x - rimC.x, b.p.z - rimC.z) < RIM_R) {
-    b.v.multiplyScalar(1 - 2.2 * h);
-    b.v.x += (rimC.x - b.p.x) * 6 * h; b.v.z += (rimC.z - b.p.z) * 6 * h;
+  // la retina frena il pallone solo dopo che è entrato
+  if (b.scored && b.p.y < rimC.y && b.p.y > rimC.y - NET_LEN) {
+    b.v.multiplyScalar(1 - 2.5 * h);
+    b.v.x += (rimC.x - b.p.x) * 3 * h; b.v.z += (rimC.z - b.p.z) * 3 * h;
   }
+}
+/* Velocità necessaria per arrivare al centro del ferro con un dato arco (usata dal mouse) */
+function solveSpeed(P, dirH, angDeg, w) {
+  const th = THREE.MathUtils.degToRad(angDeg), target = Math.hypot(rimC.x - P.x, rimC.z - P.z);
+  const range = sp => {
+    const p = P.clone(), v = dirH.clone().multiplyScalar(sp * Math.cos(th)); v.y = sp * Math.sin(th);
+    const ww = w.clone(), a = new V3();
+    for (let i = 0; i < 1500; i++) {
+      v.addScaledVector(airAccel(v, ww, a), H_STEP); p.addScaledVector(v, H_STEP);
+      if (v.y < 0 && p.y <= rimC.y) return Math.hypot(p.x - P.x, p.z - P.z);
+      if (p.y < -1) return 0;
+    }
+    return 0;
+  };
+  let lo = 2, hi = 20;
+  for (let k = 0; k < 28; k++) { const mid = (lo + hi) / 2; if (range(mid) < target) lo = mid; else hi = mid; }
+  return (lo + hi) / 2;
 }
 function onScore(b) {
   b.scored = true; b.resolved = true;
@@ -831,6 +893,42 @@ function resolveMiss(b) {
   streak = 0; setFire(false); groan = 1.5; SFX.ohh(); jumboDirty = true;
 }
 
+
+/* ---------- MENU SPOSTABILE / RICHIAMABILE / USCITA ---------- */
+const draggables = new Set([menu]);
+function draggableOf(o) { while (o) { if (draggables.has(o)) return o; o = o.parent; } return null; }
+function startDrag(c, obj) { c.userData.drag = { obj, parent: obj.parent }; c.attach(obj); SFX.grab(); pulse(c, 0.5, 60); }
+function endDrag(c) {
+  const d = c.userData.drag; if (!d) return; c.userData.drag = null;
+  d.parent.attach(d.obj);
+  const cp = new THREE.Vector3(), op = new THREE.Vector3(); camera.getWorldPosition(cp); d.obj.getWorldPosition(op);
+  d.obj.lookAt(cp.x, op.y, cp.z); SFX.click();
+}
+function toggleMenu() {
+  menu.visible = !menu.visible;
+  if (menu.visible) {
+    const cp = new THREE.Vector3(), f = new THREE.Vector3(), r = new THREE.Vector3();
+    camera.getWorldPosition(cp); camera.getWorldDirection(f); f.y = 0; if (f.lengthSq() < 1e-4) f.set(0, 0, -1); f.normalize();
+    r.crossVectors(f, THREE.Object3D.DEFAULT_UP).normalize();
+    const pos = cp.clone().addScaledVector(f, 0.75).addScaledVector(r, -0.35); pos.y -= 0.3;
+    menu.position.copy(menu.parent.worldToLocal(pos)); menu.lookAt(cp.x, pos.y, cp.z);
+  }
+  SFX.click();
+}
+function exitToHome() {
+  const go = () => { location.href = 'index.html'; };
+  if (session) { session.end().then(go, go); setTimeout(go, 800); } else go();
+}
+addEventListener('keydown', e => { if (e.code === 'KeyM') toggleMenu(); });
+function pollButtons() {
+  if (!renderer.xr.isPresenting) return;
+  controllers.forEach(c => {
+    const gp = c.userData.input && c.userData.input.gamepad; if (!gp) return;
+    const pr = !!((gp.buttons[4] && gp.buttons[4].pressed) || (gp.buttons[5] && gp.buttons[5].pressed));
+    if (pr && !c.userData.btnDown) toggleMenu();
+    c.userData.btnDown = pr;
+  });
+}
 /* ---------- PULSANTE VR ---------- */
 const vrBtn = document.getElementById('enterVR');
 let session = null;
@@ -856,7 +954,7 @@ const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime, now = performance.now() / 1000;
   if (!renderer.xr.isPresenting) controls.update();
-  camera.getWorldPosition(camPos);
+  camera.getWorldPosition(camPos); pollButtons();
   spot.material.opacity = 0.55 + Math.sin(t * 3) * 0.3;
 
   // stato della partita
@@ -887,13 +985,13 @@ renderer.setAnimationLoop(() => {
   for (const c of controllers) {
     const u = c.userData; u.hover = null; u.ray.visible = false; u.dot.visible = false;
     if (!renderer.xr.isPresenting || !u.connected) continue;
-    if (!u.ball) {
+    if (!u.ball && !u.drag) {
       ctrlRay(c, rayO, rayD); raycaster.set(rayO, rayD); raycaster.far = 4;
-      const h = raycaster.intersectObjects(bm, false);
+      const h = raycaster.intersectObjects(menu.visible ? [...bm, menuBg.mesh] : [], false);
       if (h.length) { u.hover = h[0].object; hovered.add(u.hover); u.ray.visible = true; u.ray.scale.z = h[0].distance; u.dot.visible = true; u.dot.position.z = -h[0].distance; }
     } else {
       const b = u.ball; holdPoint(c, b.p);
-      u.hist.push({ p: b.p.clone(), t: now }); while (u.hist.length > 14) u.hist.shift();
+      u.hist.push({ p: b.p.clone(), q: tmpQ.clone(), t: now }); while (u.hist.length > 24) u.hist.shift();
       b.mesh.quaternion.copy(c.getWorldQuaternion(tmpQ));
       if (onFire) emitFire(b.p, 2, 0.08, 0.6);
     }
@@ -902,17 +1000,16 @@ renderer.setAnimationLoop(() => {
   buttons.forEach(b => { b.setHover(hovered.has(b.mesh)); const s = b.hover ? 1.06 : 1; b.mesh.scale.lerp(tmp.set(s, s, 1), damp(12, dt)); });
 
   // barra di potenza (computer)
-  if (charging) { chargeT += dt; const p = 0.5 - 0.5 * Math.cos(chargeT * Math.PI * 1.3); markEl.style.left = (p * 100) + '%'; }
+  if (charging) { chargeT = (performance.now() - chargeStart) / 1000; const p = 0.5 - 0.5 * Math.cos(chargeT * Math.PI * 1.3); markEl.style.left = (p * 100) + '%'; }
 
   // palloni
-  const SUB = 6;
   for (let i = balls.length - 1; i >= 0; i--) {
     const b = balls[i];
     if (b.state === 'flying') {
-      for (let s = 0; s < SUB; s++) stepBall(b, dt / SUB);
+      b.acc += dt;
+      while (b.acc >= H_STEP) { stepBall(b, H_STEP); b.acc -= H_STEP; }
       b.age += dt;
-      if (b.p.y <= BALL_R + 0.001) { b.spinAxis.crossVectors(THREE.Object3D.DEFAULT_UP, tmp.copy(b.v).setY(0)); const sp = b.spinAxis.length(); if (sp > 1e-4) { b.spinAxis.divideScalar(sp); b.spin = sp / BALL_R; } else b.spin = 0; }
-      if (b.spin) b.mesh.rotateOnWorldAxis(b.spinAxis, b.spin * dt);
+      const wl = b.w.length(); if (wl > 1e-3) b.mesh.rotateOnWorldAxis(tmp.copy(b.w).divideScalar(wl), wl * dt);
       if (b.fire) emitFire(b.p, 3, 0.09, 0.5);
       if (b.hitFloor) b.floorT += dt;
       if (b.floorT > 4 || b.age > 12) { const s = b.mesh.scale.x - dt * 3; b.mesh.scale.setScalar(Math.max(s, 0)); if (s <= 0) { removeBall(b); continue; } }
