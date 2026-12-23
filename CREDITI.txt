@@ -1,0 +1,26 @@
+CREDITI - Viaggio nel Sistema Solare
+
+IMMAGINI
+Le mappe derivano da missioni e archivi NASA, JPL-Caltech, USGS, SDO/HMI, Hubble. Sono state
+ridimensionate e regolate in luminosita', contrasto e colore per questo progetto.
+Uso delle immagini NASA: https://www.nasa.gov/nasa-brand-center/images-and-media/
+
+Mercurio, Venere, Terra, Luna, Marte (colore e rilievo), Europa, Callisto, nubi e luci notturne
+  della Terra, anelli di Saturno: progetto Celestia (github.com/CelestiaProject/CelestiaContent),
+  da dati NASA/USGS/LRO/Blue Marble/Bjorn Jonsson; elaborazioni di FarGetaNik, John Van Vliet, Askaniy.
+Giove: Askaniy Anpilogov, da Hubble OPAL e NASA/JPL-Caltech/SwRI/MSSS/Bjorn Jonsson (progetto Celestia).
+Saturno: Askaniy Anpilogov, NASA/JPL-Caltech/Bjorn Jonsson - CC BY 3.0
+Nettuno: ItzImcool, NASA/JPL - CC BY 4.0
+Urano: Oleg Pluton (Helleformer), progetto Stellarium - CC BY 4.0
+Anelli di Urano: Elvis O. Mendes, NASA/PDS - CC0
+Io: ItzImcool, NASA/JPL-Caltech/USGS, SwRI/MSSS/Gerald Eichstadt/Jason Perry/John Rogers, AstroChara - CC BY 4.0
+Ganimede: Askaniy Anpilogov, NASA/JPL-Caltech/ASI/USGS, Bjorn Jonsson, Brian Swift - CC BY 3.0
+Titano: Askaniy Anpilogov, Pedro Garcia, AstroChara, Seignovert et al. (2019), NASA/JPL-Caltech - CC BY 3.0
+Sole (texture/sole.webp): Ruslan Kabatsayev, da immagini SDO/HMI, progetto Stellarium - CC BY-SA 4.0
+  (anche la versione modificata inclusa qui e' distribuita con licenza CC BY-SA 4.0)
+Via Lattea: Axel Mellinger, tramite Stellarium
+
+STELLE E COSTELLAZIONI: d3-celestial, Olaf Frohn - licenza BSD-3
+CARATTERE: Jost, Owen Earl (indestructible type) - SIL Open Font License
+MOTORE 3D: three.js - licenza MIT
+VOCE NARRANTE: voce sintetica generata con Supertonic 3 (Supertone) - licenza OpenRAIL-M

@@ -2,1031 +2,526 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Open Day VR – Viaggio nel Sistema Solare</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Viaggio nel Sistema Solare – Open Day VR</title>
 <style>
-  html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff}
-  #ui{position:fixed;left:0;right:0;bottom:22px;display:flex;flex-direction:column;align-items:center;gap:9px;pointer-events:none;text-align:center}
-  #ui h1{margin:0;font-size:22px;letter-spacing:.1em;text-shadow:0 0 14px #3cf}
-  #ui p{margin:0;font-size:14px;opacity:.8;max-width:700px;padding:0 16px}
-  #enterVR{pointer-events:auto;padding:15px 34px;font-size:18px;font-weight:800;letter-spacing:.06em;border:2px solid #7fe3ff;border-radius:40px;background:linear-gradient(90deg,#1aa3ff,#9b5cff);color:#fff;cursor:pointer;box-shadow:0 0 26px rgba(80,180,255,.6)}
-  #enterVR:disabled{opacity:.55;cursor:default}
-  #back{position:fixed;top:14px;left:14px;padding:9px 16px;border-radius:20px;background:rgba(10,14,40,.8);border:1px solid #7fe3ff;color:#bfefff;text-decoration:none;font-weight:700;font-size:14px}
-  #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:20px;letter-spacing:.05em}
+  @font-face{font-family:Jost;src:url(lib/jost.woff2) format('woff2');font-weight:100 900;font-display:block}
+  :root{--ink:#EDF0F4;--muto:#97A3B3;--linea:rgba(237,240,244,.16);--fondo:rgba(8,11,17,.78);--sole:#FFC46B}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#020308;overflow:hidden;font-family:Jost,"Century Gothic",Futura,system-ui,sans-serif;color:var(--ink);-webkit-tap-highlight-color:transparent}
+  canvas{display:block;touch-action:none}
+  button,a{font:inherit;color:inherit}
+  button:focus-visible,a:focus-visible{outline:2px solid var(--sole);outline-offset:3px}
+  #avvio{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(24px,6vw,80px);background:linear-gradient(to top,rgba(2,3,8,.92),rgba(2,3,8,.35) 60%,rgba(2,3,8,.1));transition:opacity .9s}
+  #avvio.via{opacity:0;pointer-events:none}
+  #avvio small{font-size:17px;color:var(--sole)}
+  #avvio h1{margin:6px 0 14px;font-weight:300;font-size:clamp(42px,8.4vw,116px);line-height:.95;letter-spacing:-.025em;max-width:11ch;text-wrap:balance}
+  #avvio p{margin:0 0 26px;max-width:54ch;font-size:19px;line-height:1.5;color:#C9D1DB}
+  .riga{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+  .pieno,.vuoto{border:1px solid var(--linea);border-radius:6px;padding:15px 26px;font-size:18px;font-weight:500;cursor:pointer;background:var(--fondo);text-decoration:none}
+  .pieno{background:var(--sole);border-color:var(--sole);color:#1B1204;font-weight:600}
+  .vuoto:hover{border-color:var(--ink)} .pieno:hover{background:#FFD596}
+  button:disabled{opacity:.45;cursor:default}
+  #barra{height:2px;background:var(--linea);margin-top:30px;transition:opacity .4s}#barra i{display:block;height:100%;width:0;background:var(--sole);transition:width .3s}
+  #crediti{margin-top:18px;font-size:14px;color:var(--muto);max-width:90ch;line-height:1.45}
+  #alto{position:fixed;top:0;left:0;right:0;padding:16px 20px;display:none;justify-content:space-between;gap:10px;z-index:5;pointer-events:none}
+  #alto>*{pointer-events:auto;padding:10px 16px;font-size:16px}
+  #dock{position:fixed;left:0;right:0;bottom:0;display:none;z-index:5;padding:26px 16px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(to top,rgba(2,3,8,.88),transparent);pointer-events:none}
+  #dock>div{display:flex;gap:4px;justify-content:safe center;overflow-x:auto;scrollbar-width:none;pointer-events:auto}
+  .dest{background:none;border:0;cursor:pointer;padding:6px 8px;min-width:74px;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:15px;color:var(--muto)}
+  .dest canvas{width:44px;height:44px;transition:transform .2s} .dest:hover,.dest.qui{color:var(--ink)} .dest:hover canvas{transform:scale(1.14)} .dest.qui{color:var(--sole)}
+  #azioni{margin-top:8px}#azioni button{background:none;border:0;border-bottom:1px solid transparent;color:var(--muto);cursor:pointer;font-size:15px;padding:8px 10px;white-space:nowrap}#azioni button:hover{color:var(--ink);border-color:var(--sole)}
+  #sotto{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);z-index:4;width:min(760px,calc(100% - 32px));text-align:center;font-size:clamp(17px,2.1vw,22px);line-height:1.35;text-shadow:0 0 12px #000,0 1px 3px #000;pointer-events:none;text-wrap:balance}
+  body.esplora #alto,body.esplora #dock{display:flex} body.esplora #dock{display:block} body.pulita #dock,body.pulita #alto{display:none!important}
+  body.lab #dock,body.lab #alto{display:none} body.lab #sotto{bottom:26px}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
-<script type="importmap">
-{ "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
-} }
-</script>
+<script type="importmap">{ "imports": { "three": "./lib/three.module.min.js" } }</script>
 </head>
 <body>
-<div id="loading">Caricamento dell'universo…</div>
-<a id="back" href="index.html">← Menu giochi</a>
-<div id="ui">
-  <h1>VIAGGIO NEL SISTEMA SOLARE</h1>
-  <p>Sul computer: W A S D per volare, Q / E per scendere e salire, trascina per guardarti intorno, clicca su pianeti, strati e pulsanti. Sul visore: premi il pulsante qui sotto.</p>
-  <button id="enterVR" disabled>Verifica del visore…</button>
+<div id="avvio">
+  <small id="scuola"></small>
+  <h1>Viaggio nel Sistema Solare</h1>
+  <p>Vola tra pianeti ricostruiti con le mappe delle sonde spaziali, aprili per vedere cosa nascondono e lasciati guidare dalla voce narrante.</p>
+  <div class="riga">
+    <button class="pieno" id="enterVR" disabled>Caricamento…</button>
+    <button class="vuoto" id="esplora" disabled>Esplora dal computer</button>
+    <a class="vuoto" href="index.html">Altri giochi</a>
+  </div>
+  <div id="barra"><i></i></div>
+  <div id="crediti">Immagini: NASA, JPL-Caltech, USGS, SDO/HMI, elaborate dai progetti Celestia e Stellarium. Elenco completo in <a href="CREDITI.txt">CREDITI.txt</a>.</div>
 </div>
+<div id="alto"><a class="vuoto" href="index.html">Altri giochi</a><button class="vuoto" id="vr2" hidden>Entra in realtà virtuale</button></div>
+<div id="sotto" aria-live="polite"></div>
+<div id="dock"><div id="dest"></div><div id="azioni"></div></div>
 
 <script type="module">
-import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-
 /* =========================================================
    PERSONALIZZA QUI
    ========================================================= */
-const NOME_SCUOLA  = 'Il nostro Istituto';
-const DURATA_GIOCO = 60;          // secondi della "Pioggia di meteore"
-const VELOCITA_VOLO = 3;          // metri al secondo con la levetta
+const NOME_SCUOLA   = 'Il nostro Istituto';
+const DURATA_GIOCO  = 60;      // secondi della "Pioggia di meteore"
+const VELOCITA_VOLO = 6;       // metri al secondo con la levetta (accelera da sola)
+const SOTTOTITOLI   = true;    // testo della voce narrante, utile in sale rumorose
 /* ========================================================= */
+import * as THREE from 'three';
+import * as M from './lib/motore.js';
+import { SOLE, PIANETI } from './lib/dati-pianeti.js';
 
-document.getElementById('loading').remove();
-const V3 = THREE.Vector3;
-const rand = (a, b) => a + Math.random() * (b - a);
-const damp = (k, dt) => 1 - Math.exp(-k * dt);
-const clamp = THREE.MathUtils.clamp;
-const FONT = 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
-const fmt = (x, d = 1) => x.toLocaleString('it-IT', { maximumFractionDigits: d, minimumFractionDigits: 0 });
+const $ = id => document.getElementById(id);
+$('scuola').textContent = 'Open Day · ' + NOME_SCUOLA;
+const V3 = THREE.Vector3, UP = new V3(0, 1, 0), DEBUG = new URLSearchParams(location.search).has('prova');
+const rand = (a, b) => a + Math.random() * (b - a), damp = (k, dt) => 1 - Math.exp(-k * dt), clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp;
+const FONT = 'Jost,"Century Gothic",system-ui,sans-serif', INK = '#EDF0F4', MUTO = '#97A3B3', ORO = '#FFC46B';
+const fmt = (x, d = 1) => x.toLocaleString('it-IT', { maximumFractionDigits: d });
+const slug = b => b.nome.toLowerCase();
 
-/* ---------- RENDERER / SCENA ---------- */
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.setSize(innerWidth, innerHeight);
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.1;
-renderer.xr.enabled = true;
-renderer.xr.setReferenceSpaceType('local-floor');
+/* ---------- RENDERER ---------- */
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
+renderer.xr.enabled = true; renderer.xr.setReferenceSpaceType('local-floor'); renderer.xr.setFoveation(.6);
 document.body.prepend(renderer.domElement);
-
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x01020a);
-// "rig": il giocatore. Camera, controller, piattaforma e menu viaggiano con lui.
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x020308);
 const rig = new THREE.Group(); scene.add(rig);
-const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.03, 700);
-camera.position.set(0, 1.7, 1.6); rig.add(camera);
-const controls = new OrbitControls(camera, renderer.domElement);
-controls.target.set(0, 1.5, -4); controls.enableDamping = true; controls.enablePan = false; controls.update();
-addEventListener('resize', () => {
-  if (renderer.xr.isPresenting) return;
-  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight);
+const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, .05, 1200); camera.position.set(0, 1.6, 0); rig.add(camera);
+const velo = M.velo(); camera.add(velo);
+const sistema = new THREE.Group(); scene.add(sistema);
+const xr = () => renderer.xr.isPresenting;
+function misura() { if (xr()) return; camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect < 1 ? 78 : 62; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); }
+addEventListener('resize', misura); misura();
+
+/* ---------- CARICAMENTO ---------- */
+const man = new THREE.LoadingManager(), TL = new THREE.TextureLoader(man), aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+man.onProgress = (u, n, t) => { $('barra').firstElementChild.style.width = Math.round(n / t * 100) + '%'; };
+function tex(nome, colore = true, ext = 'webp', L = TL) { const t = L.load('texture/' + nome + '.' + ext); if (colore) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = aniso; return t; }
+const TX = { sole: tex('sole', false), anSat: tex('saturno-anelli', true, 'png'), anUra: tex('urano-anelli', true, 'png'), maschere: tex('terra-maschere', false), suolo: tex('venere-suolo'), suoloR: tex('venere-suolo-rilievo', false), luna: tex('luna'), lunaR: tex('luna-rilievo', false), via: tex('via-lattea') };
+[TX.anSat, TX.anUra].forEach(t => { t.wrapS = THREE.ClampToEdgeWrapping; });
+for (const p of PIANETI) { p.map = tex(slug(p)); if (['Mercurio', 'Terra', 'Marte'].includes(p.nome)) p.rilievo = tex(slug(p) + '-rilievo', false); }
+const LUCE = { Mercurio: 2.2, Venere: 1.2, Terra: 1.95, Marte: 1.75, Giove: 1.2, Saturno: 1.3, Urano: 1.35, Nettuno: 1.25 };
+const HD = new Set(['Mercurio', 'Terra', 'Marte', 'Giove', 'Saturno']);
+const FORZA = { Mercurio: 2.2, Terra: 1.5, Marte: 2 };
+const ANELLI = { Saturno: { t: TX.anSat, r: [1.239, 2.33], luce: 2.6, op: 1 }, Urano: { t: TX.anUra, r: [1.55, 2.02], luce: 5, op: .8 } };
+const cieloP = fetch('lib/cielo.json').then(r => r.json());
+const testiP = fetch('audio/testi.json').then(r => r.json()).catch(() => ({}));
+let TESTI = {}; testiP.then(t => { TESTI = t; });
+
+/* ---------- SOLE ---------- */
+const sunPos = new V3(0, -4, -30); M.sole.value.copy(sunPos);
+const sun = new THREE.Mesh(M.sfera, M.matSole(TX.sole)); sun.position.copy(sunPos); sun.scale.setScalar(SOLE.r); sun.userData = { kind: 'corpo', b: SOLE }; sistema.add(sun);
+const cor = M.corona(SOLE.r, 5.2, 1); cor.position.copy(sunPos); sistema.add(cor);
+const luceSole = new THREE.PointLight(0xfff1de, 3.2, 0, 0); luceSole.position.copy(sunPos); scene.add(luceSole, new THREE.AmbientLight(0x7788aa, .35));
+
+/* ---------- PIANETI ---------- */
+function opz(d, extra = {}) { const a = ANELLI[d.nome]; return { map: d.map, rilievo: d.rilievo, forza: FORZA[d.nome], maschere: d.nome === 'Terra' ? TX.maschere : null, anelli: d.nome === 'Saturno' ? a.t : null, anelliR: a && a.r, gas: ['Giove', 'Saturno', 'Urano', 'Nettuno', 'Venere'].includes(d.nome), atm: d.atm, atmK: d.atmK, luce: LUCE[d.nome], ...extra }; }
+const LUNE = { Terra: [['Luna', 'luna', .18, 1.35, .22, 1]], Giove: [['Io', 'io', .13, 2.7, .42], ['Europa', 'europa', .12, 3.15, .3], ['Ganimede', 'ganimede', .19, 3.75, .2], ['Callisto', 'callisto', .17, 4.4, .13]], Saturno: [['Titano', 'titano', .18, 4.7, .14]] };
+const planets = [], corpi = [sun];
+for (const d of PIANETI) {
+  const root = new THREE.Group(), tilt = new THREE.Group(); tilt.rotation.z = d.tilt; root.add(tilt); sistema.add(root); root.scale.setScalar(d.r);
+  const mat = M.matPianeta(opz(d)), mesh = new THREE.Mesh(M.sfera, mat); mesh.scale.y = d.flat || 1; tilt.add(mesh);
+  if (d.atm) tilt.add(M.alone(d));
+  if (ANELLI[d.nome]) { const a = ANELLI[d.nome]; tilt.add(M.anelli(a.t, a.r[0], a.r[1], a.luce, a.op)); }
+  const proxy = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({ visible: false })); sistema.add(proxy);
+  const orb = M.orbita(d.d); orb.position.copy(sunPos); sistema.add(orb);
+  const p = { d, root, tilt, mesh, mat, proxy, orb, lune: [], angle: d.ang, omega: .55 / Math.pow(d.d, 1.5), state: 'orbit', scale: 1, vel: new V3(), prev: new V3(), tip: new V3(), flyT: 0, hold: null, label: etichetta(d.nome) };
+  sistema.add(p.label); proxy.userData = { kind: 'pianeta', p, b: d }; d.p = p;
+  for (const [n, f, r, dist, w, ril] of LUNE[d.nome] || []) {
+    const m = new THREE.Mesh(M.sferaLeggera, M.matPianeta({ map: f === 'luna' ? TX.luna : tex(f), rilievo: ril ? TX.lunaR : null, forza: 1.6 })); m.scale.setScalar(r); sistema.add(m);
+    const lb = etichetta(n, .7); sistema.add(lb); p.lune.push({ m, r, dist, w, a: rand(0, 6.28), lb });
+  }
+  planets.push(p); corpi.push(proxy);
+}
+sun.userData.p = { d: SOLE, sole: true };
+const orbitPos = (p, o) => o.set(sunPos.x + Math.cos(p.angle) * p.d.d, sunPos.y, sunPos.z + Math.sin(p.angle) * p.d.d);
+planets.forEach(p => orbitPos(p, p.root.position));
+
+/* Fascia degli asteroidi */
+const asteroidi = (() => {
+  const N = 1100, g = new THREE.IcosahedronGeometry(1, 1), P = g.attributes.position;
+  const asper = (x, y, z) => { const s = 1 + .22 * Math.sin(x * 2.9 + 1) * Math.cos(y * 3.3) + .13 * Math.sin(z * 5.1 + y * 2) + .07 * Math.cos(x * 9 + z * 7); return [x * s, y * s * .72, z * s * .88]; };
+  for (let i = 0; i < P.count; i++) { P.setXYZ(i, ...asper(P.getX(i), P.getY(i), P.getZ(i))); }
+  g.computeVertexNormals();
+  const m = new THREE.InstancedMesh(g, new THREE.MeshLambertMaterial({ color: 0xb09c86, map: TX.luna }), N), o = new THREE.Object3D();
+  for (let i = 0; i < N; i++) { const a = rand(0, 6.283), d = 17.5 + (Math.random() + Math.random()) * .75; o.position.set(Math.cos(a) * d, rand(-.35, .35) * Math.random(), Math.sin(a) * d); o.rotation.set(rand(0, 6), rand(0, 6), rand(0, 6)); o.scale.setScalar(.012 + Math.pow(Math.random(), 4) * .075); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }
+  m.position.copy(sunPos); m.frustumCulled = false; sistema.add(m); return m;
+})();
+
+/* Cielo con stelle e costellazioni reali */
+let cielo = null;
+cieloP.then(d => {
+  cielo = M.cielo(TX.via, d); scene.add(cielo.gruppo); cielo.px.value = renderer.getPixelRatio();
+  const ok = new Set(['Ariete', 'Toro', 'Gemelli', 'Cancro', 'Leone', 'Vergine', 'Bilancia', 'Scorpione', 'Sagittario', 'Capricorno', 'Acquario', 'Pesci', 'Orione', 'Orsa Maggiore', 'Orsa Minore', 'Cassiopeia', 'Cigno', 'Pegaso', 'Andromeda', 'Perseo', 'Boote', 'Centauro', 'Croce del Sud', 'Lira', 'Aquila', 'Auriga', 'Cane Maggiore', 'Ercole', 'Dragone', 'Ofiuco']);
+  for (const c of d.cost) { const n = c.n.replace(/\u2005/g, ' ').replace('Ofiucho', 'Ofiuco'); if (!ok.has(n)) continue; const l = etichetta(n, 1, '#A9C2E2'); l.position.copy(M.versoCielo(...c.c)).multiplyScalar(430); l.scale.set(68, 17, 1); l.renderOrder = -7; cielo.cost.add(l); }
 });
 
-/* ---------- HELPER ---------- */
-function canvasTex(w, h, draw) {
-  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-  draw(cv.getContext('2d'), w, h);
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t;
+/* ---------- PIATTAFORMA ---------- */
+const plat = new THREE.Group(); rig.add(plat); plat.visible = false;
+{ const disc = new THREE.Mesh(new THREE.CircleGeometry(.95, 72), new THREE.MeshBasicMaterial({ color: 0x0b1119, transparent: true, opacity: .55, depthWrite: false })); disc.rotation.x = -Math.PI / 2; plat.add(disc);
+  for (const [a, b, o] of [[.945, .952, .8], [.6, .603, .3]]) { const r = new THREE.Mesh(new THREE.RingGeometry(a, b, 96), new THREE.MeshBasicMaterial({ color: 0xffc46b, transparent: true, opacity: o, toneMapped: false })); r.rotation.x = -Math.PI / 2; r.position.y = .002; plat.add(r); } }
+
+/* =========================================================
+   INTERFACCIA 3D
+   ========================================================= */
+function cvTex(w, h, fn) { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; fn(cv.getContext('2d'), w, h); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
+function etichetta(txt, k = 1, col = INK) {
+  const draw = (c, w, h) => { c.clearRect(0, 0, w, h); c.font = `500 56px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.shadowColor = '#000'; c.shadowBlur = 14; c.fillStyle = col; c.fillText(txt, w / 2, h / 2, w - 20); };
+  const t = cvTex(512, 128, draw), s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false })); s.userData.k = k;
+  document.fonts.load('500 56px Jost').then(() => { draw(t.image.getContext('2d'), 512, 128); t.needsUpdate = true; }); return s;
 }
-function glowTexture(inner, mid) {
-  return canvasTex(128, 128, (c, w, h) => { const g = c.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, inner); g.addColorStop(0.22, mid); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h); });
-}
-function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
-function wrap(c, text, x, y, maxW, lh) {
-  let line = '';
-  for (const w of text.split(' ')) { const test = line ? line + ' ' + w : w; if (c.measureText(test).width > maxW && line) { c.fillText(line, x, y); line = w; y += lh; } else line = test; }
-  if (line) c.fillText(line, x, y); return y + lh;
-}
-function card(c, w, h, accent = '#5fd4ff') {
-  rr(c, 6, 6, w - 12, h - 12, 34);
-  const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(14,24,62,0.93)'); g.addColorStop(1, 'rgba(6,10,30,0.93)');
-  c.fillStyle = g; c.fill(); c.lineWidth = 5; c.strokeStyle = accent; c.shadowColor = accent; c.shadowBlur = 18; c.stroke(); c.shadowBlur = 0;
-}
+function rr(c, x, y, w, h, r) { c.beginPath(); c.roundRect(x, y, w, h, r); }
+function wrap(c, text, x, y, maxW, lh) { let line = ''; for (const w of text.split(' ')) { const t = line ? line + ' ' + w : w; if (c.measureText(t).width > maxW && line) { c.fillText(line, x, y); line = w; y += lh; } else line = t; } if (line) c.fillText(line, x, y); return y + lh; }
+function scheda(c, w, h) { rr(c, 2, 2, w - 4, h - 4, 18); c.fillStyle = 'rgba(8,11,17,.86)'; c.fill(); c.lineWidth = 2; c.strokeStyle = 'rgba(237,240,244,.2)'; c.stroke(); }
 class Panel {
-  constructor(w, h, pw, ph) {
-    this.cv = document.createElement('canvas'); this.cv.width = pw; this.cv.height = ph; this.ctx = this.cv.getContext('2d');
-    this.tex = new THREE.CanvasTexture(this.cv); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: this.tex, transparent: true, toneMapped: false, depthWrite: false }));
-  }
+  constructor(w, h, pw, ph) { this.cv = document.createElement('canvas'); this.cv.width = pw; this.cv.height = ph; this.ctx = this.cv.getContext('2d'); this.tex = new THREE.CanvasTexture(this.cv); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.anisotropy = aniso; this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: this.tex, transparent: true, toneMapped: false, depthWrite: false })); this.mesh.renderOrder = 20; }
   draw(fn) { this.ctx.clearRect(0, 0, this.cv.width, this.cv.height); fn(this.ctx, this.cv.width, this.cv.height); this.tex.needsUpdate = true; }
 }
-const TEX_GLOW = glowTexture('rgba(255,255,255,1)', 'rgba(255,255,255,0.35)');
-
-/* ---------- CIELO ---------- */
-function stelle(n, band, size) {
-  const pos = new Float32Array(n * 3), col = new Float32Array(n * 3), c = new THREE.Color(), v = new V3(), tilt = new THREE.Euler(0.9, 0.3, 0.4);
-  for (let i = 0; i < n; i++) {
-    if (band) { const a = Math.random() * Math.PI * 2; v.set(Math.cos(a), (Math.random() - 0.5) * 0.28 * Math.random(), Math.sin(a)).normalize().applyEuler(tilt); } else v.randomDirection();
-    v.multiplyScalar(rand(220, 300)); pos.set([v.x, v.y, v.z], i * 3);
-    c.setHSL(Math.random() < 0.25 ? 0.1 : 0.6, 0.55, rand(0.65, 1)); col.set([c.r, c.g, c.b], i * 3);
-  }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  return new THREE.Points(g, new THREE.PointsMaterial({ size, map: TEX_GLOW, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+function makeButton(label, action, o = {}) {
+  const w = o.w || .36, h = o.h || .062, W = Math.round(w * 1100), H = Math.round(h * 1100), P = new Panel(w, h, W, H), b = { label, hover: false, active: false, dot: null, mesh: P.mesh };
+  b.redraw = () => P.draw((c) => {
+    const on = b.hover || b.active; rr(c, 2, 2, W - 4, H - 4, 9); c.fillStyle = o.primario ? (b.hover ? '#FFD596' : ORO) : on ? 'rgba(237,240,244,.2)' : 'rgba(237,240,244,.07)'; c.fill();
+    if (!o.primario) { c.lineWidth = b.active ? 4 : 2; c.strokeStyle = b.active ? ORO : b.hover ? INK : 'rgba(237,240,244,.22)'; c.stroke(); }
+    c.fillStyle = o.primario ? '#1B1204' : INK; let fs = o.fs || Math.round(H * .44); c.textBaseline = 'middle'; c.font = `500 ${fs}px ${FONT}`; const x0 = b.dot ? H * .95 : 12;
+    while (c.measureText(b.label).width > W - x0 - 14 && fs > 14) { fs--; c.font = `500 ${fs}px ${FONT}`; }
+    if (b.dot) { c.save(); c.fillStyle = b.dot; c.beginPath(); c.arc(H * .5, H / 2, H * .2, 0, 7); c.fill(); c.restore(); c.textAlign = 'left'; c.fillText(b.label, x0, H / 2 + 2); } else { c.textAlign = 'center'; c.fillText(b.label, W / 2, H / 2 + 2); }
+  });
+  b.setLabel = (l, d) => { if (l === b.label && d === undefined) return; b.label = l; if (d !== undefined) b.dot = d; b.redraw(); }; b.setHover = v => { if (v !== b.hover) { b.hover = v; b.redraw(); } }; b.setActive = v => { if (v !== b.active) { b.active = v; b.redraw(); } };
+  P.mesh.renderOrder = 21; P.mesh.userData = { kind: 'btn', action, btn: b }; bottoni.push(b); b.redraw(); return b;
 }
-scene.add(stelle(4000, false, 1.4), stelle(6000, true, 0.9));
-const NEB = ['rgba(140,60,255,', 'rgba(40,120,255,', 'rgba(255,60,160,', 'rgba(30,200,200,'];
-for (let i = 0; i < 10; i++) {
-  const cs = NEB[i % 4];
-  const tex = canvasTex(256, 256, c => { for (let k = 0; k < 14; k++) { const x = rand(100, 156), y = rand(100, 156), r = rand(40, 96); const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, cs + '0.3)'); g.addColorStop(1, cs + '0)'); c.fillStyle = g; c.fillRect(0, 0, 256, 256); } });
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.6, toneMapped: false }));
-  s.position.copy(new V3().randomDirection().multiplyScalar(240)); s.scale.setScalar(rand(100, 170)); scene.add(s);
+const bottoni = [], menuB = [], labB = [];
+
+/* Icona sferica ricavata dalla mappa vera */
+function icona(c, b, x, y, R) {
+  const im = b === SOLE ? null : b.map.image; c.save(); c.beginPath(); c.arc(x, y, R, 0, 7); c.clip();
+  if (im) c.drawImage(im, im.width * .3, 0, im.width * .5, im.height, x - R, y - R, R * 2, R * 2); else { const g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, '#FFE9B0'); g.addColorStop(.7, '#FFAE3D'); g.addColorStop(1, '#E2600F'); c.fillStyle = g; c.fillRect(x - R, y - R, 2 * R, 2 * R); }
+  if (im) { const g = c.createRadialGradient(x - R * .4, y - R * .4, R * .1, x, y, R * 1.08); g.addColorStop(0, 'rgba(255,255,255,.12)'); g.addColorStop(.55, 'rgba(0,0,0,.05)'); g.addColorStop(1, 'rgba(0,0,0,.82)'); c.fillStyle = g; c.fillRect(x - R, y - R, 2 * R, 2 * R); }
+  c.restore();
+  if (b.nome === 'Saturno') { c.save(); c.translate(x, y); c.rotate(-.35); c.lineWidth = R * .2; c.strokeStyle = 'rgba(214,196,158,.9)'; c.beginPath(); c.ellipse(0, 0, R * 1.5, R * .42, 0, -.42, Math.PI + .42); c.stroke(); c.restore(); }
 }
 
-/* ---------- LUCI ---------- */
-const sunPos = new V3(0, 1.4, -8.5);
-const sunLight = new THREE.PointLight(0xfff0dd, 3.6, 0, 0); sunLight.position.copy(sunPos); scene.add(sunLight);
-scene.add(new THREE.AmbientLight(0x6070a0, 0.9));
-const fill = new THREE.DirectionalLight(0x8899ff, 0.7); fill.position.set(0, 3, 4); scene.add(fill);
+/* ---------- PLANCIA (viaggia con te, si sposta e si nasconde) ---------- */
+const menu = new THREE.Group(); menu.rotation.order = 'YXZ'; menu.position.set(0, .93, -.66); menu.rotation.x = -.62; rig.add(menu); menu.visible = false;
+const menuBg = new Panel(1.26, .5, 1386, 550); menu.add(menuBg.mesh);
+const TUTTI = [SOLE, ...PIANETI], destB = [];
+let velOrb = 1;
+function azVel() { velOrb = velOrb === 1 ? 15 : velOrb === 15 ? 0 : 1; const l = velOrb === 1 ? 'Orbite: normali' : velOrb ? 'Orbite: veloci' : 'Orbite: ferme'; bVel.setLabel(l); $('azVel').textContent = l; }
+function azCost() { if (!cielo) return; cielo.cost.visible = !cielo.cost.visible; bCost.setLabel(cielo.cost.visible ? 'Nascondi costellazioni' : 'Mostra costellazioni'); $('azCost').textContent = bCost.label; }
+let bVel, bCost;
+function preparaMenu() {
+  menuBg.draw((c, w, h) => { scheda(c, w, h); c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillStyle = INK; c.font = `500 30px ${FONT}`; c.fillText('Dove vuoi andare?', 38, 42); c.textAlign = 'right'; c.fillStyle = MUTO; c.font = `400 22px ${FONT}`; c.fillText('Impugnatura: sposta la plancia   ·   Tasto A o X: nascondi e richiama', w - 38, 42); });
+  TUTTI.forEach((b, i) => {
+    const P = new Panel(.128, .17, 141, 187), q = { hover: false, mesh: P.mesh }; q.redraw = () => P.draw((c, w) => { if (q.hover) { rr(c, 2, 2, w - 4, 183, 12); c.fillStyle = 'rgba(237,240,244,.14)'; c.fill(); } icona(c, b, w / 2, 68, q.hover ? 50 : 45); c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `500 26px ${FONT}`; c.fillStyle = q.hover ? ORO : INK; c.fillText(b.nome, w / 2, 156); });
+    q.setHover = v => { if (v !== q.hover) { q.hover = v; q.redraw(); } }; q.setActive = () => {}; q.redraw(); P.mesh.renderOrder = 21; P.mesh.position.set(-.54 + i * .135, .075, .004); P.mesh.userData = { kind: 'btn', btn: q, action: () => vai(b) }; menu.add(P.mesh); menuB.push(q); bottoni.push(q);
+  });
+  const add = (l, f, i, o) => { const b = makeButton(l, f, { w: .385, h: .062, ...o }); b.mesh.position.set(-.4 + (i % 3) * .4, -.078 - Math.floor(i / 3) * .078, .004); menu.add(b.mesh); menuB.push(b); return b; };
+  add('Pioggia di meteore', startGame, 0, { primario: true }); bVel = add('Orbite: normali', azVel, 1); bCost = add('Mostra costellazioni', azCost, 2);
+  add('Rimetti i pianeti in orbita', resetPlanets, 3); add('Torna al punto di partenza', base, 4); add('Esci, altri giochi', esci, 5);
+  const D = $('dest'); TUTTI.forEach(b => { const e = document.createElement('button'); e.className = 'dest'; const cv = document.createElement('canvas'); cv.width = cv.height = 132; icona(cv.getContext('2d'), b, 66, 66, b.nome === 'Saturno' ? 42 : 58); e.append(cv, b.nome); e.onclick = () => { audio(); vai(b); }; b.el = e; D.append(e); });
+  for (const [l, f, id] of [['Pioggia di meteore', startGame], ['Orbite: normali', azVel, 'azVel'], ['Mostra costellazioni', azCost, 'azCost'], ['Rimetti i pianeti in orbita', resetPlanets], ['Torna al punto di partenza', base]]) { const e = document.createElement('button'); e.textContent = l; if (id) e.id = id; e.onclick = () => { audio(); f(); }; $('azioni').append(e); }
+}
+
+/* Benvenuto e sottotitoli in VR */
+const benv = new Panel(1.0, .5, 1200, 600); benv.mesh.position.set(0, 1.5, -1.55); benv.mesh.visible = false; rig.add(benv.mesh); let benvT = 0;
+function disegnaBenvenuto() { benv.draw((c, w, h) => { scheda(c, w, h); c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = INK; c.font = `300 74px ${FONT}`; c.fillText('Benvenuti a bordo', 60, 92); const R = [['Levetta sinistra', 'vola dove guardi'], ['Levetta destra', 'gira, sali e scendi'], ['Grilletto su un pianeta', 'aprilo e guardaci dentro'], ['Impugnatura su un pianeta', 'afferralo e lancialo'], ['Plancia davanti a te', 'scegli dove andare']]; R.forEach(([a, b], i) => { const y = 195 + i * 74; c.fillStyle = ORO; c.font = `500 36px ${FONT}`; c.fillText(a, 60, y); c.fillStyle = INK; c.font = `400 36px ${FONT}`; c.fillText(b, 560, y); c.fillStyle = 'rgba(237,240,244,.12)'; c.fillRect(60, y + 36, w - 120, 1.5); }); }); }
+const sub = new Panel(1.3, .19, 1430, 209); sub.mesh.visible = false; sub.mesh.renderOrder = 60; sub.mesh.material.depthTest = false; scene.add(sub.mesh);
+let subTxt = '';
+function sottotitolo(t) {
+  if (!SOTTOTITOLI) return; if (t === subTxt) return; subTxt = t; $('sotto').textContent = xr() ? '' : t; sub.mesh.visible = xr() && !!t; if (!t) return;
+  sub.draw((c, w, h) => { c.font = `500 40px ${FONT}`; const L = []; let l = ''; for (const p of t.split(' ')) { const q = l ? l + ' ' + p : p; if (c.measureText(q).width > w - 90 && l) { L.push(l); l = p; } else l = q; } L.push(l); const hh = L.length * 50 + 36; rr(c, 6, (h - hh) / 2, w - 12, hh, 14); c.fillStyle = 'rgba(4,6,10,.72)'; c.fill(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = INK; L.forEach((s, i) => c.fillText(s, w / 2, h / 2 + (i - (L.length - 1) / 2) * 50)); });
+}
 
 /* =========================================================
-   DATI DEI CORPI CELESTI (strati dall'interno verso l'esterno)
-   vr = raggio esterno dello strato nel modello (1 = superficie)
-   I valori sono approssimati; "stima" = dato ricavato da modelli scientifici.
+   AUDIO: atmosfera, effetti e voce narrante
    ========================================================= */
-const SOLE = {
-  nome: 'Sole', sub: 'La nostra stella', colore: '#ffb347',
-  intro: 'Il Sole è una stella: una enorme sfera di gas incandescente. Dentro ci starebbero circa un milione e trecentomila Terre.',
-  dati: { raggio: '696.000 km', g: 274, temp: 'circa 5.500 °C in superficie', giorno: 'circa 25 giorni (all\'equatore)', anno: '—', dist: 'è al centro!' },
-  strati: [
-    { n: 'Nucleo', vr: 0.25, col: '#fffbe0', glow: 1.2, sp: 'raggio di circa 175.000 km', t: 'circa 15 milioni di °C', comp: 'idrogeno ed elio', st: 'plasma densissimo', desc: 'Qui avviene la fusione nucleare: l\'idrogeno si trasforma in elio e produce l\'energia che illumina e scalda la Terra.' },
-    { n: 'Zona radiativa', vr: 0.7, col: '#ffd54a', glow: 1, sp: 'circa 300.000 km', t: 'da 7 a 2 milioni di °C', comp: 'idrogeno ed elio', st: 'plasma', desc: 'L\'energia avanza sotto forma di luce, rimbalzando di particella in particella: per attraversarla possono servire decine di migliaia di anni!' },
-    { n: 'Zona convettiva', vr: 0.96, col: '#ff9a2e', glow: 0.95, sp: 'circa 200.000 km', t: 'da 2 milioni a circa 5.700 °C', comp: 'idrogeno ed elio', st: 'plasma in movimento', desc: 'Il gas caldo sale, si raffredda e riscende, proprio come l\'acqua che bolle in una pentola.' },
-    { n: 'Fotosfera', vr: 1.0, col: '#ffb347', glow: 1.1, surf: true, sp: 'circa 500 km', t: 'circa 5.500 °C', comp: 'idrogeno ed elio', st: 'plasma', desc: 'È la "superficie" che vediamo. Le zone più scure sono le macchie solari, un po\' più fredde del resto.' },
-    { n: 'Cromosfera', vr: 1.05, col: '#ff6b6b', glow: 1, alpha: 0.35, sp: 'circa 2.000 km', t: 'da circa 4.000 a 20.000 °C', comp: 'idrogeno ed elio', st: 'plasma rarefatto', desc: 'Uno strato rossastro che si vede durante le eclissi totali di Sole.' },
-    { n: 'Corona', vr: 1.35, col: '#fff1d6', glow: 0.8, alpha: 0.13, sp: 'milioni di km nello spazio', t: 'da 1 a 3 milioni di °C', comp: 'plasma rarefattissimo', st: 'plasma', desc: 'È molto più calda della superficie: perché sia così calda è uno dei misteri che gli scienziati stanno ancora studiando.' },
-  ],
-};
-const PIANETI = [
-  { nome: 'Mercurio', sub: 'Pianeta roccioso · 1° dal Sole', r: 0.12, d: 1.8, tipo: 'roccia', col: ['#9a9590', '#6d6862', '#c4beb6'], colore: '#c9c3bb',
-    intro: 'Mercurio è il pianeta più vicino al Sole e il più piccolo. Un suo anno dura solo 88 giorni.',
-    dati: { raggio: '2.440 km', g: 3.7, temp: 'da -180 a 430 °C', giorno: '176 giorni terrestri (da alba ad alba)', anno: '88 giorni', dist: '58 milioni di km' },
-    strati: [
-      { n: 'Nucleo interno', vr: 0.41, col: '#efe6d4', glow: 0.6, sp: 'raggio di circa 1.000 km (stima)', t: 'oltre 1.500 °C (stima)', comp: 'ferro e nichel', st: 'solido', desc: 'Il cuore di Mercurio è di metallo. Rispetto alla sua grandezza, ha il nucleo più grande di tutti i pianeti.' },
-      { n: 'Nucleo esterno', vr: 0.83, col: '#d9a066', glow: 0.45, sp: 'circa 1.000 km (stima)', t: 'oltre 1.500 °C (stima)', comp: 'ferro fuso e zolfo', st: 'liquido', desc: 'Il metallo liquido in movimento produce un debole campo magnetico.' },
-      { n: 'Mantello', vr: 0.975, col: '#8f6b4f', glow: 0.1, sp: 'circa 400 km', t: 'centinaia di °C', comp: 'rocce di silicati', st: 'solido', desc: 'Uno strato di roccia sottile rispetto al nucleo gigante.' },
-      { n: 'Crosta', vr: 1.0, col: '#9a9590', glow: 0, surf: true, sp: 'circa 35 km', t: 'da -180 a 430 °C in superficie', comp: 'rocce', st: 'solido', desc: 'Piena di crateri: senza atmosfera non c\'è nessuno scudo che fermi i meteoriti.' },
-    ] },
-  { nome: 'Venere', sub: 'Pianeta roccioso · 2° dal Sole', r: 0.2, d: 2.4, tipo: 'gas', col: ['#e3c27a', '#d9a956', '#f3dfaa'], colore: '#f3d58a',
-    intro: 'Venere è il pianeta più caldo, anche se non è il più vicino al Sole: colpa del suo fortissimo effetto serra.',
-    dati: { raggio: '6.052 km', g: 8.87, temp: 'circa 465 °C', giorno: 'rotazione: 243 giorni (al contrario!)', anno: '225 giorni', dist: '108 milioni di km' },
-    strati: [
-      { n: 'Nucleo', vr: 0.5, col: '#f2b35c', glow: 0.7, sp: 'raggio di circa 3.000 km', t: 'circa 5.000 °C (stima)', comp: 'ferro e nichel', st: 'probabilmente liquido', desc: 'Simile a quello della Terra, ma Venere non ha un campo magnetico come il nostro.' },
-      { n: 'Mantello', vr: 0.975, col: '#a5623a', glow: 0.3, sp: 'circa 2.900 km', t: 'migliaia di °C', comp: 'rocce di silicati', st: 'solido che scorre lentamente', desc: 'Le rocce calde del mantello alimentano i moltissimi vulcani della superficie.' },
-      { n: 'Crosta', vr: 1.0, col: '#9a6a3e', glow: 0.05, rock: ['#8a5a32', '#6b4325', '#a8784a'], sp: 'circa 30 km', t: 'circa 465 °C', comp: 'basalto', st: 'solido', desc: 'Una superficie rovente fatta di pianure vulcaniche: più calda di un forno per la pizza!' },
-      { n: 'Atmosfera', vr: 1.08, col: '#e3c27a', glow: 0.05, alpha: 0.5, surf: true, sp: 'circa 250 km', t: 'da 465 °C al suolo a sotto zero in alto', comp: '96% anidride carbonica, nubi di acido solforico', st: 'gas', desc: 'Al suolo la pressione è 92 volte quella della Terra: come stare a 900 metri sott\'acqua.' },
-    ] },
-  { nome: 'Terra', sub: 'Pianeta roccioso · 3° dal Sole', r: 0.21, d: 3.0, tipo: 'terra', colore: '#5fb4ff', luna: true,
-    intro: 'La Terra è il nostro pianeta: l\'unico che conosciamo dove c\'è la vita.',
-    dati: { raggio: '6.371 km', g: 9.81, temp: 'media di 15 °C', giorno: '24 ore', anno: '365 giorni', dist: '150 milioni di km' },
-    strati: [
-      { n: 'Nucleo interno', vr: 0.19, col: '#fff3c4', glow: 1.1, sp: 'raggio di circa 1.220 km', t: 'circa 5.200 °C', comp: 'ferro e nichel', st: 'solido', desc: 'È caldo quasi come la superficie del Sole, ma resta solido perché è schiacciato da una pressione enormemente alta.' },
-      { n: 'Nucleo esterno', vr: 0.55, col: '#ffab40', glow: 0.85, sp: 'circa 2.260 km', t: 'tra 4.000 e 5.000 °C circa', comp: 'ferro e nichel', st: 'liquido', desc: 'Il ferro liquido in movimento genera il campo magnetico che ci protegge e fa funzionare le bussole.' },
-      { n: 'Mantello', vr: 0.985, col: '#d0502a', glow: 0.45, sp: 'circa 2.900 km', t: 'da circa 500 a 4.000 °C', comp: 'rocce ricche di magnesio e ferro', st: 'solido che scorre lentissimamente', desc: 'Si muove di pochi centimetri all\'anno e trascina le placche dei continenti: è da qui che nascono vulcani e terremoti.' },
-      { n: 'Crosta', vr: 1.0, col: '#6b8f4e', glow: 0, surf: true, sp: 'da 5 km (sotto gli oceani) a 70 km (sotto le montagne)', t: 'da 15 °C in superficie a circa 1.000 °C alla base', comp: 'granito e basalto', st: 'solido', desc: 'È sottile come la buccia di una mela: è lo strato su cui viviamo, con oceani e continenti.' },
-      { n: 'Atmosfera', vr: 1.05, col: '#7fc4ff', glow: 0.1, alpha: 0.22, sp: 'circa 100 km fino allo spazio', t: 'da 15 °C al suolo fino a circa -90 °C', comp: '78% azoto, 21% ossigeno', st: 'gas', desc: 'Ci fa respirare, ci protegge dai raggi del Sole e brucia le piccole meteore: sono le stelle cadenti!' },
-    ] },
-  { nome: 'Marte', sub: 'Pianeta roccioso · 4° dal Sole', r: 0.16, d: 3.6, tipo: 'roccia', col: ['#c1440e', '#8b2d0a', '#e07a4a'], colore: '#ff7a4a',
-    intro: 'Marte è il pianeta rosso: il suo colore viene dalla ruggine nella polvere.',
-    dati: { raggio: '3.390 km', g: 3.71, temp: 'media di -65 °C', giorno: '24 ore e 37 minuti', anno: '687 giorni', dist: '228 milioni di km' },
-    strati: [
-      { n: 'Nucleo', vr: 0.54, col: '#f0a050', glow: 0.6, sp: 'raggio di circa 1.800 km', t: 'circa 2.000 °C (stima)', comp: 'ferro, nichel e zolfo', st: 'liquido', desc: 'Le sue dimensioni sono state misurate dal lander InSight della NASA, ascoltando i "terremoti marziani".' },
-      { n: 'Mantello', vr: 0.98, col: '#a0522d', glow: 0.2, sp: 'circa 1.500 km', t: 'fino a circa 1.500 °C', comp: 'rocce di silicati', st: 'solido', desc: 'In passato alimentava vulcani giganteschi come l\'Olympus Mons, il più alto del Sistema Solare.' },
-      { n: 'Crosta', vr: 1.0, col: '#c1440e', glow: 0, surf: true, sp: 'circa 50 km in media', t: 'media di -65 °C', comp: 'basalto e polvere di ossido di ferro', st: 'solido', desc: 'La ruggine nella polvere colora di rosso tutto il pianeta.' },
-      { n: 'Atmosfera', vr: 1.03, col: '#e8a07a', glow: 0.05, alpha: 0.2, sp: 'sottilissima', t: 'molto fredda', comp: '95% anidride carbonica', st: 'gas', desc: 'Ha meno dell\'1% della pressione della Terra: senza tuta spaziale non potremmo respirare.' },
-    ] },
-  { nome: 'Giove', sub: 'Gigante gassoso · 5° dal Sole', r: 0.5, d: 4.5, tipo: 'gas', col: ['#d8b48a', '#a86f45', '#f2e2c8'], macchia: true, colore: '#e8c49a',
-    intro: 'Giove è il pianeta più grande: dentro ci starebbero circa 1.300 Terre. Non ha una superficie solida.',
-    dati: { raggio: '69.911 km', g: 24.79, temp: 'circa -110 °C alle nubi', giorno: '9 ore e 56 minuti', anno: '11,9 anni', dist: '778 milioni di km' },
-    strati: [
-      { n: 'Nucleo', vr: 0.2, col: '#fff0c0', glow: 1.1, sp: 'senza un confine netto (nucleo "diluito")', t: 'circa 20.000 °C (stima)', comp: 'roccia, ghiaccio e metalli mescolati all\'idrogeno', st: 'fluido densissimo', desc: 'La sonda Juno ha scoperto che il nucleo non è una palla compatta: sembra "sciolto" negli strati sopra.' },
-      { n: 'Idrogeno metallico', vr: 0.8, col: '#8fa3c7', glow: 0.4, sp: 'decine di migliaia di km', t: 'decine di migliaia di °C', comp: 'idrogeno ed elio', st: 'liquido metallico', desc: 'Schiacciato da una pressione enorme, l\'idrogeno diventa un metallo liquido che genera il campo magnetico più potente tra i pianeti.' },
-      { n: 'Idrogeno molecolare', vr: 0.97, col: '#e6c79c', glow: 0.1, sp: 'circa 20.000 km', t: 'migliaia di °C', comp: 'idrogeno ed elio', st: 'da gas a liquido', desc: 'Non c\'è un suolo: scendendo, il gas diventa sempre più denso fino a diventare liquido.' },
-      { n: 'Atmosfera', vr: 1.0, col: '#d8b48a', glow: 0, surf: true, sp: 'lo strato esterno visibile', t: 'circa -110 °C alle nubi', comp: 'idrogeno, elio, nubi di ammoniaca', st: 'gas', desc: 'Le bande colorate sono nubi spinte da venti fortissimi. La Grande Macchia Rossa è una tempesta più grande della Terra.' },
-    ] },
-  { nome: 'Saturno', sub: 'Gigante gassoso · 6° dal Sole', r: 0.42, d: 5.5, tipo: 'gas', col: ['#e6d199', '#c7a865', '#f5e9c4'], anelli: true, colore: '#f0dca0',
-    intro: 'Saturno è famoso per i suoi anelli di ghiaccio e roccia. È così poco denso che in una vasca gigante galleggerebbe.',
-    dati: { raggio: '58.232 km', g: 10.44, temp: 'circa -140 °C alle nubi', giorno: '10 ore e 33 minuti', anno: '29,5 anni', dist: '1,4 miliardi di km' },
-    strati: [
-      { n: 'Nucleo', vr: 0.2, col: '#fff0c0', glow: 1, sp: 'alcune volte più grande della Terra (stima)', t: 'circa 10.000 °C (stima)', comp: 'roccia e ghiaccio', st: 'densissimo', desc: 'Un cuore di roccia e ghiaccio nascosto sotto decine di migliaia di km di idrogeno.' },
-      { n: 'Idrogeno metallico', vr: 0.5, col: '#8fa3c7', glow: 0.35, sp: 'decine di migliaia di km', t: 'migliaia di °C', comp: 'idrogeno ed elio', st: 'liquido metallico', desc: 'Come in Giove, l\'idrogeno schiacciato diventa metallico e genera il campo magnetico.' },
-      { n: 'Idrogeno molecolare', vr: 0.97, col: '#e8d4a6', glow: 0.1, sp: 'circa 30.000 km', t: 'migliaia di °C', comp: 'idrogeno ed elio', st: 'da gas a liquido', desc: 'Anche qui non c\'è un suolo dove atterrare.' },
-      { n: 'Atmosfera', vr: 1.0, col: '#e6d199', glow: 0, surf: true, sp: 'lo strato esterno visibile', t: 'circa -140 °C alle nubi', comp: 'idrogeno, elio, nubi di ammoniaca', st: 'gas', desc: 'Venti fino a 1.800 km/h e, al polo nord, una tempesta a forma di esagono!' },
-    ] },
-  { nome: 'Urano', sub: 'Gigante ghiacciato · 7° dal Sole', r: 0.3, d: 6.3, tipo: 'gas', col: ['#9fe3e8', '#86d3da', '#c4f2f4'], colore: '#9fe8ee',
-    intro: 'Urano ruota sdraiato su un fianco, come una palla che rotola lungo la sua orbita.',
-    dati: { raggio: '25.362 km', g: 8.87, temp: 'circa -195 °C', giorno: '17 ore e 14 minuti', anno: '84 anni', dist: '2,9 miliardi di km' },
-    strati: [
-      { n: 'Nucleo', vr: 0.2, col: '#d9c7a0', glow: 0.6, sp: 'più piccolo della Terra', t: 'circa 5.000 °C (stima)', comp: 'roccia e ferro', st: 'solido', desc: 'Un piccolo cuore di roccia al centro di un pianeta fatto soprattutto di "ghiacci".' },
-      { n: 'Mantello di ghiacci', vr: 0.8, col: '#4fc3c0', glow: 0.25, sp: 'la parte più grande del pianeta', t: 'migliaia di °C', comp: 'acqua, ammoniaca e metano', st: 'fluido denso e caldo', desc: 'Si chiamano "ghiacci" ma sono caldi e fluidi. Gli scienziati pensano che qui dentro possa piovere diamanti!' },
-      { n: 'Atmosfera', vr: 1.0, col: '#9fe3e8', glow: 0, surf: true, sp: 'migliaia di km', t: 'circa -195 °C', comp: 'idrogeno, elio e metano', st: 'gas', desc: 'Il metano assorbe la luce rossa: per questo Urano ci appare azzurro.' },
-    ] },
-  { nome: 'Nettuno', sub: 'Gigante ghiacciato · 8° dal Sole', r: 0.29, d: 7.0, tipo: 'gas', col: ['#3f66d9', '#2a49b3', '#7096f0'], colore: '#7aa0ff',
-    intro: 'Nettuno è il pianeta più lontano dal Sole ed è stato scoperto grazie alla matematica, prima ancora di essere visto.',
-    dati: { raggio: '24.622 km', g: 11.15, temp: 'circa -200 °C', giorno: '16 ore e 6 minuti', anno: '165 anni', dist: '4,5 miliardi di km' },
-    strati: [
-      { n: 'Nucleo', vr: 0.2, col: '#d9c7a0', glow: 0.6, sp: 'grande più o meno come la Terra (stima)', t: 'circa 5.000 °C (stima)', comp: 'roccia e ferro', st: 'solido', desc: 'Un nucleo di roccia schiacciato da una pressione enorme.' },
-      { n: 'Mantello di ghiacci', vr: 0.8, col: '#2f7fd0', glow: 0.25, sp: 'la parte più grande del pianeta', t: 'migliaia di °C', comp: 'acqua, ammoniaca e metano', st: 'fluido denso e caldo', desc: 'Un oceano caldissimo e denso, ben diverso dal ghiaccio del freezer.' },
-      { n: 'Atmosfera', vr: 1.0, col: '#3f66d9', glow: 0, surf: true, sp: 'migliaia di km', t: 'circa -200 °C', comp: 'idrogeno, elio e metano', st: 'gas', desc: 'Ha i venti più veloci del Sistema Solare: oltre 2.000 km/h!' },
-    ] },
-];
-
-/* ---------- TEXTURE ---------- */
-function rockTex(cols) {
-  const [a, b, c2] = cols;
-  return canvasTex(512, 256, (x, w, h) => {
-    x.fillStyle = a; x.fillRect(0, 0, w, h);
-    for (let i = 0; i < 1400; i++) { x.globalAlpha = rand(0.05, 0.3); x.fillStyle = Math.random() < 0.5 ? b : c2; x.beginPath(); x.arc(rand(0, w), rand(0, h), rand(1, 14), 0, 7); x.fill(); }
-    x.lineWidth = 2; for (let i = 0; i < 50; i++) { x.globalAlpha = 0.35; x.strokeStyle = b; x.beginPath(); x.arc(rand(0, w), rand(0, h), rand(3, 12), 0, 7); x.stroke(); }
-    x.globalAlpha = 1;
-  });
-}
-function planetTex(d) {
-  if (d.tipo === 'roccia') return rockTex(d.col);
-  return canvasTex(512, 256, (x, w, h) => {
-    if (d.tipo === 'terra') {
-      x.fillStyle = '#1b4fa0'; x.fillRect(0, 0, w, h);
-      for (let i = 0; i < 26; i++) { const cx = rand(0, w), cy = rand(40, h - 40); x.fillStyle = ['#3d8b3d', '#2f6e2f', '#8a7a4a'][i % 3]; for (let k = 0; k < 9; k++) { x.beginPath(); x.arc(cx + rand(-30, 30), cy + rand(-18, 18), rand(8, 24), 0, 7); x.fill(); } }
-      x.fillStyle = '#f4f8ff'; x.fillRect(0, 0, w, 14); x.fillRect(0, h - 14, w, 14);
-      for (let i = 0; i < 140; i++) { x.globalAlpha = rand(0.2, 0.55); x.beginPath(); x.ellipse(rand(0, w), rand(0, h), rand(15, 50), rand(3, 8), 0, 0, 7); x.fill(); }
-    } else {
-      const [a, b, c2] = d.col; x.fillStyle = a; x.fillRect(0, 0, w, h);
-      for (let y = 0; y < h; y += 3) { const t = Math.sin(y * 0.09 + Math.sin(y * 0.031) * 2.5) * 0.5 + 0.5; x.globalAlpha = 0.2 + 0.45 * Math.random() * t; x.fillStyle = t > 0.5 ? b : c2; x.fillRect(0, y, w, 3); }
-      if (d.macchia) { x.globalAlpha = 0.9; x.fillStyle = '#b5482e'; x.beginPath(); x.ellipse(330, 165, 34, 17, 0, 0, 7); x.fill(); }
-    }
-    x.globalAlpha = 1;
-  });
-}
-const sunTex = canvasTex(512, 256, (c, w, h) => {
-  c.fillStyle = '#ffa726'; c.fillRect(0, 0, w, h);
-  for (let i = 0; i < 2500; i++) { c.globalAlpha = rand(0.05, 0.35); c.fillStyle = Math.random() < 0.5 ? '#fff176' : '#ff6d00'; c.beginPath(); c.arc(rand(0, w), rand(0, h), rand(1, 9), 0, 7); c.fill(); }
-  c.globalAlpha = 1;
-});
-const grainTex = canvasTex(256, 128, (c, w, h) => {
-  c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h);
-  for (let i = 0; i < 2500; i++) { c.fillStyle = `rgba(0,0,0,${rand(0.03, 0.14)})`; c.beginPath(); c.arc(rand(0, w), rand(0, h), rand(0.5, 3), 0, 7); c.fill(); }
-});
-SOLE.tex = sunTex;
-PIANETI.forEach(d => { d.tex = planetTex(d); });
-
-/* ---------- SOLE NELLA SCENA ---------- */
-const sun = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 48), new THREE.MeshBasicMaterial({ map: sunTex, toneMapped: false }));
-sun.position.copy(sunPos); sun.userData = { kind: 'sun' }; scene.add(sun);
-const sunGlowTex = glowTexture('rgba(255,240,200,1)', 'rgba(255,150,40,0.5)');
-const glow1 = new THREE.Sprite(new THREE.SpriteMaterial({ map: sunGlowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
-glow1.position.copy(sunPos); glow1.scale.setScalar(4.4); scene.add(glow1);
-const glow2 = new THREE.Sprite(new THREE.SpriteMaterial({ map: sunGlowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.35, toneMapped: false }));
-glow2.position.copy(sunPos); glow2.scale.setScalar(10); scene.add(glow2);
-
-/* ---------- PIANETI IN ORBITA ---------- */
-function makeLabel(text, w = 0.8, color = '#fff') {
-  const tex = canvasTex(512, 128, (c, W, H) => { let fs = 64; c.font = `700 ${fs}px ${FONT}`; while (c.measureText(text).width > W - 24 && fs > 30) { fs -= 2; c.font = `700 ${fs}px ${FONT}`; } c.textAlign = 'center'; c.textBaseline = 'middle'; c.shadowColor = '#000'; c.shadowBlur = 12; c.fillStyle = color; c.fillText(text, W / 2, H / 2); });
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false }));
-  s.scale.set(w, w / 4, 1); return s;
-}
-function makeRing(r) {
-  const ringTex = canvasTex(512, 512, (c) => { for (let k = 140; k < 256; k += 2) { c.globalAlpha = 0.25 + 0.6 * Math.abs(Math.sin(k * 0.21)) * (k > 200 && k < 210 ? 0.1 : 1); c.strokeStyle = k % 6 ? '#d8c08a' : '#a88f5c'; c.lineWidth = 2; c.beginPath(); c.arc(256, 256, k, 0, 7); c.stroke(); } });
-  const ring = new THREE.Mesh(new THREE.RingGeometry(r * 1.25, r * 2.3, 96), new THREE.MeshStandardMaterial({ map: ringTex, transparent: true, side: THREE.DoubleSide, depthWrite: false, roughness: 1 }));
-  ring.rotation.x = -Math.PI / 2 + 0.45; return ring;
-}
-const planets = [];
-for (const d of PIANETI) {
-  const mat = new THREE.MeshStandardMaterial({ map: d.tex, roughness: 0.85, metalness: 0 });
-  const mesh = new THREE.Mesh(new THREE.SphereGeometry(d.r, 48, 32), mat); scene.add(mesh);
-  if (d.anelli) mesh.add(makeRing(d.r));
-  let moonPivot = null;
-  if (d.luna) { moonPivot = new THREE.Object3D(); mesh.add(moonPivot); const moon = new THREE.Mesh(new THREE.SphereGeometry(0.055, 24, 16), new THREE.MeshStandardMaterial({ color: 0xbbbbbb, roughness: 1 })); moon.position.x = 0.38; moonPivot.add(moon); }
-  const proxy = new THREE.Mesh(new THREE.SphereGeometry(Math.max(d.r * 1.5, 0.3), 12, 8), new THREE.MeshBasicMaterial({ visible: false })); mesh.add(proxy);
-  const label = makeLabel(d.nome); scene.add(label);
-  const pts = []; for (let i = 0; i <= 160; i++) { const a = i / 160 * Math.PI * 2; pts.push(new V3(Math.cos(a) * d.d, 0, Math.sin(a) * d.d)); }
-  const orbit = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x5577cc, transparent: true, opacity: 0.28, depthWrite: false }));
-  orbit.position.copy(sunPos); scene.add(orbit);
-  const p = { d, mesh, mat, label, proxy, moonPivot, angle: rand(0, Math.PI * 2), omega: 0.6 / Math.pow(d.d, 1.5), state: 'orbit', scale: 1, vel: new V3(), prevTip: new V3(), flyT: 0, hold: null };
-  proxy.userData = { kind: 'planet', p }; planets.push(p);
-}
-const orbitPos = (p, out) => out.set(sunPos.x + Math.cos(p.angle) * p.d.d, sunPos.y, sunPos.z + Math.sin(p.angle) * p.d.d);
-planets.forEach(p => orbitPos(p, p.mesh.position));
-
-/* ---------- PIATTAFORMA (viaggia con te) ---------- */
-const plat = new THREE.Mesh(new THREE.CircleGeometry(1.0, 64), new THREE.MeshBasicMaterial({ color: 0x0a1430, transparent: true, opacity: 0.75 }));
-plat.rotation.x = -Math.PI / 2; rig.add(plat);
-const platRing = new THREE.Mesh(new THREE.RingGeometry(0.96, 1.02, 96), new THREE.MeshBasicMaterial({ color: 0x40d0ff, transparent: true, blending: THREE.AdditiveBlending, toneMapped: false }));
-platRing.rotation.x = -Math.PI / 2; platRing.position.y = 0.002; rig.add(platRing);
-const platRing2 = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.52, 96), new THREE.MeshBasicMaterial({ color: 0x9b5cff, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, toneMapped: false }));
-platRing2.rotation.x = -Math.PI / 2; platRing2.position.y = 0.002; rig.add(platRing2);
-
-/* ---------- TITOLO ---------- */
-const title = new Panel(4.6, 1.15, 1840, 460);
-title.draw((c, w) => {
-  c.textAlign = 'center'; c.textBaseline = 'middle';
-  const g = c.createLinearGradient(200, 0, w - 200, 0); g.addColorStop(0, '#5fe1ff'); g.addColorStop(0.5, '#ffffff'); g.addColorStop(1, '#c58bff');
-  c.font = `900 150px ${FONT}`; c.shadowColor = '#3cf'; c.shadowBlur = 40; c.fillStyle = g; c.fillText('SISTEMA SOLARE', w / 2, 170);
-  c.shadowBlur = 20; c.font = `600 72px ${FONT}`; c.fillStyle = '#ffd27a'; c.fillText('Open Day · ' + NOME_SCUOLA, w / 2, 340);
-});
-title.mesh.position.set(0, 4.3, sunPos.z + 0.5); scene.add(title.mesh);
-
-/* ---------- PULSANTI 3D ---------- */
-const menuButtons = [], labButtons = [];
-function makeButton(label, action, cols, opt = {}) {
-  const w = opt.w || 0.56, h = opt.h || 0.096, W = Math.round(w * 1000), H = Math.round(h * 1000);
-  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-  const ctx = cv.getContext('2d'), tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
-  const b = { label, hover: false, active: false, dot: opt.dot || null };
-  b.redraw = () => {
-    ctx.clearRect(0, 0, W, H);
-    const g = ctx.createLinearGradient(0, 0, W, 0);
-    const hi = b.hover || b.active;
-    g.addColorStop(0, hi ? '#4fe0ff' : cols[0]); g.addColorStop(1, hi ? '#c07bff' : cols[1]);
-    rr(ctx, 4, 4, W - 8, H - 8, Math.min(40, H / 2 - 4)); ctx.fillStyle = g; ctx.fill();
-    ctx.lineWidth = 4; ctx.strokeStyle = hi ? '#fff' : 'rgba(255,255,255,0.45)'; ctx.stroke();
-    ctx.fillStyle = '#fff'; ctx.font = `800 ${opt.fs || Math.round(H * 0.4)}px ${FONT}`; ctx.textBaseline = 'middle';
-    if (b.dot) {
-      ctx.fillStyle = b.dot; ctx.beginPath(); ctx.arc(H * 0.55, H / 2, H * 0.24, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke();
-      ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.fillText(b.label, H * 1.05, H / 2 + 2);
-    } else { ctx.textAlign = 'center'; ctx.fillText(b.label, W / 2, H / 2 + 2); }
-    tex.needsUpdate = true;
-  };
-  b.setLabel = (l, dot) => { b.label = l; if (dot !== undefined) b.dot = dot; b.redraw(); };
-  b.setHover = v => { if (v !== b.hover) { b.hover = v; b.redraw(); } };
-  b.setActive = v => { if (v !== b.active) { b.active = v; b.redraw(); } };
-  b.mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false }));
-  b.mesh.userData = { kind: 'button', action, btn: b };
-  b.redraw(); return b;
-}
-
-/* ---------- MENU (viaggia con te) ---------- */
-const menu = new THREE.Group(); menu.position.set(-0.85, 1.2, -0.55); menu.lookAt(0, 1.2, 0.3); rig.add(menu);
-const menuBg = new Panel(0.7, 0.98, 700, 980);
-menuBg.draw((c, w, h) => {
-  card(c, w, h, '#7fe3ff'); c.textAlign = 'center'; c.textBaseline = 'middle';
-  const g = c.createLinearGradient(150, 0, w - 150, 0); g.addColorStop(0, '#5fe1ff'); g.addColorStop(1, '#c58bff');
-  c.fillStyle = g; c.font = `900 66px ${FONT}`; c.fillText('OPEN DAY', w / 2, 62);
-  c.fillStyle = '#ffd27a'; c.font = `600 30px ${FONT}`; c.fillText(NOME_SCUOLA, w / 2, 110);
-  c.fillStyle = '#c9d4ff'; c.font = `24px ${FONT}`;
-  ['LEVETTA SINISTRA: vola nello spazio', 'LEVETTA DESTRA: gira · sali e scendi', 'GRILLETTO su un pianeta: guardaci dentro', 'IMPUGNATURA: afferra pianeti e pannelli', 'TASTO A / X: nascondi o richiama il menu'].forEach((s, i) => c.fillText(s, w / 2, 768 + i * 38));
-});
-menu.add(menuBg.mesh);
-let speedMul = 1;
-const bGame = makeButton('PIOGGIA DI METEORE', () => startGame(), ['#ff6a3d', '#ff2f7a']);
-const bSpeed = makeButton('VELOCITÀ ORBITE: x1', () => { speedMul = speedMul === 1 ? 10 : 1; bSpeed.setLabel('VELOCITÀ ORBITE: x' + speedMul); }, ['#1f7bff', '#00c2ff']);
-const bReset = makeButton('RIMETTI IN ORBITA', () => resetPlanets(), ['#5a4bff', '#9b5cff']);
-const bHome = makeButton('TORNA ALLA BASE', () => goHome(), ['#14a37f', '#1fd1a0']);
-const bExit = makeButton('ESCI · ALTRI GIOCHI', () => exitToHome(), ['#3a3f5c', '#5a607f']);
-[bGame, bSpeed, bReset, bHome, bExit].forEach((b, i) => { b.mesh.position.set(0, 0.29 - i * 0.115, 0.006); menu.add(b.mesh); menuButtons.push(b); });
-
-/* ---------- BENVENUTO ---------- */
-const welcome = new Panel(1.3, 0.76, 1300, 760);
-welcome.draw((c, w) => {
-  card(c, w, 760, '#ffd27a'); c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.fillStyle = '#ffd27a'; c.font = `900 92px ${FONT}`; c.fillText('Benvenuti!', w / 2, 100);
-  c.fillStyle = '#fff'; c.font = `38px ${FONT}`;
-  ['Con la LEVETTA SINISTRA voli liberamente nello spazio,', 'con la DESTRA giri e sali o scendi.', 'Punta un pianeta o il Sole e premi il GRILLETTO:', 'si aprirà davanti a te per mostrarti i suoi strati!', 'Con l\'IMPUGNATURA afferri pianeti e pannelli. Tasto A/X: menu.'].forEach((s, i) => c.fillText(s, w / 2, 215 + i * 62));
-  c.fillStyle = '#ff9a7a'; c.font = `700 40px ${FONT}`; c.fillText('Nel menu a sinistra: la PIOGGIA DI METEORE!', w / 2, 560);
-  c.fillStyle = '#8191c4'; c.font = `30px ${FONT}`; c.fillText('Premi il grilletto per iniziare', w / 2, 680);
-});
-welcome.mesh.position.set(0, 1.5, -1.6); rig.add(welcome.mesh);
-let welcomeT = 25;
-
-/* ---------- AUDIO + VOCE ---------- */
-let actx = null, master = null, noiseBuf = null;
-function initAudio() {
+let actx = null, master = null, musica = null, noiseBuf = null;
+function audio() {
   if (actx) { if (actx.state === 'suspended') actx.resume(); return; }
   try {
-    actx = new (window.AudioContext || window.webkitAudioContext)();
-    master = actx.createGain(); master.gain.value = 0.8; master.connect(actx.destination);
-    const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420;
-    const dg = actx.createGain(); dg.gain.value = 0.05; lp.connect(dg).connect(master);
-    [55, 82.4, 110.3].forEach((f, i) => {
-      const o = actx.createOscillator(); o.type = i === 2 ? 'triangle' : 'sine'; o.frequency.value = f;
-      const g = actx.createGain(); g.gain.value = i === 2 ? 0.25 : 0.5;
-      const lfo = actx.createOscillator(); lfo.frequency.value = 0.05 + i * 0.03; const lg = actx.createGain(); lg.gain.value = 0.25; lfo.connect(lg).connect(g.gain);
-      o.connect(g).connect(lp); o.start(); lfo.start();
-    });
+    actx = new (window.AudioContext || window.webkitAudioContext)(); master = actx.createGain(); master.gain.value = .75; master.connect(actx.destination);
+    musica = actx.createGain(); musica.gain.value = 0; musica.gain.linearRampToValueAtTime(1, actx.currentTime + 6); musica.connect(master);
+    const len = actx.sampleRate * 4, ir = actx.createBuffer(2, len, actx.sampleRate); for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
+    const rev = actx.createConvolver(); rev.buffer = ir; const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; const g0 = actx.createGain(); g0.gain.value = .07; lp.connect(g0); g0.connect(musica); lp.connect(rev); const gr = actx.createGain(); gr.gain.value = .1; rev.connect(gr).connect(musica);
+    [[65.4, .5], [98, .4], [130.8, .3], [196, .2], [246.9, .13], [329.6, .1]].forEach(([f, v], i) => { for (const de of [-5, 5]) { const o = actx.createOscillator(); o.type = i < 2 ? 'sine' : 'triangle'; o.frequency.value = f; o.detune.value = de; const g = actx.createGain(); g.gain.value = v * .5; const l = actx.createOscillator(); l.frequency.value = .03 + i * .017; const lg = actx.createGain(); lg.gain.value = v * .45; l.connect(lg).connect(g.gain); o.connect(g).connect(lp); o.start(); l.start(); } });
+    noiseBuf = actx.createBuffer(1, actx.sampleRate * 2, actx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   } catch (e) { actx = null; }
 }
-function tone(f1, f2, dur, type = 'sine', vol = 0.2, delay = 0) {
-  if (!actx) return; const t = actx.currentTime + delay, o = actx.createOscillator(), g = actx.createGain();
-  o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(Math.max(f2, 1), t + dur);
-  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(master); o.start(t); o.stop(t + dur + 0.05);
-}
-function noise(dur, vol, f1, f2) {
-  if (!actx) return;
-  if (!noiseBuf) { noiseBuf = actx.createBuffer(1, actx.sampleRate, actx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
-  const t = actx.currentTime, s = actx.createBufferSource(); s.buffer = noiseBuf;
-  const f = actx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(f1, t); f.frequency.exponentialRampToValueAtTime(f2, t + dur);
-  const g = actx.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  s.connect(f).connect(g).connect(master); s.start(t); s.stop(t + dur + 0.05);
-}
+function tone(f1, f2, dur, type = 'sine', vol = .2, delay = 0) { if (!actx) return; const t = actx.currentTime + delay, o = actx.createOscillator(), g = actx.createGain(); o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(Math.max(f2, 1), t + dur); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + dur); o.connect(g).connect(master); o.start(t); o.stop(t + dur + .05); }
+function noise(dur, vol, f1, f2) { if (!actx) return; const t = actx.currentTime, s = actx.createBufferSource(); s.buffer = noiseBuf; const f = actx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(f1, t); f.frequency.exponentialRampToValueAtTime(f2, t + dur); const g = actx.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + Math.min(.15, dur * .25)); g.gain.exponentialRampToValueAtTime(.0001, t + dur); s.connect(f).connect(g).connect(master); s.start(t); s.stop(t + dur + .05); }
 const SFX = {
-  click: () => tone(660, 990, 0.09, 'triangle', 0.18),
-  whoosh: () => noise(0.6, 0.35, 2500, 150),
-  grab: () => tone(220, 520, 0.18, 'sine', 0.25),
-  open: () => { noise(1.2, 0.3, 300, 3000); tone(80, 220, 1.2, 'sawtooth', 0.05); tone(440, 880, 0.6, 'sine', 0.08, 0.9); },
-  layer: () => tone(520, 780, 0.12, 'sine', 0.15),
-  explode: () => { noise(0.8, 0.3, 1500, 200); [330, 440, 554, 660].forEach((f, i) => tone(f, f, 0.2, 'triangle', 0.08, i * 0.08)); },
-  drop: () => tone(900, 400, 0.15, 'sine', 0.1),
-  land: () => { noise(0.12, 0.3, 900, 120); tone(140, 80, 0.12, 'sine', 0.2); },
-  hit: () => { noise(0.35, 0.5, 4000, 200); tone(700, 160, 0.25, 'square', 0.07); },
-  gold: () => { noise(0.3, 0.4, 5000, 400); [880, 1175, 1568].forEach((f, i) => tone(f, f, 0.18, 'triangle', 0.15, i * 0.07)); },
-  miss: () => tone(180, 70, 0.3, 'sawtooth', 0.07),
-  count: () => tone(520, 520, 0.18, 'square', 0.1),
-  go: () => tone(1040, 1040, 0.4, 'square', 0.1),
-  saber: () => { tone(70, 220, 0.45, 'sawtooth', 0.08); noise(0.4, 0.15, 800, 3000); },
-  fanfare: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, f, 0.35, 'triangle', 0.18, i * 0.12)),
+  click: () => tone(720, 860, .07, 'sine', .14), viaggio: () => { noise(1.6, .3, 200, 1800); tone(90, 180, 1.4, 'sine', .12); }, grab: () => tone(220, 420, .16, 'sine', .2),
+  apri: () => { noise(1.4, .22, 250, 2200); tone(196, 392, 1.1, 'sine', .08, .5); }, strato: () => tone(392, 523, .16, 'sine', .13), separa: () => [262, 330, 392, 523].forEach((f, i) => tone(f, f, .3, 'sine', .07, i * .09)),
+  cade: () => tone(700, 300, .14, 'sine', .08), terra: () => { noise(.12, .3, 900, 120); tone(140, 80, .12, 'sine', .2); }, hit: () => { noise(.35, .5, 4000, 200); tone(500, 120, .25, 'triangle', .1); }, oro: () => { noise(.3, .4, 5000, 400); [880, 1175, 1568].forEach((f, i) => tone(f, f, .2, 'sine', .14, i * .07)); },
+  miss: () => tone(160, 70, .3, 'triangle', .1), conta: () => tone(440, 440, .18, 'sine', .16), go: () => tone(880, 880, .5, 'sine', .16), spada: () => { tone(70, 200, .5, 'sawtooth', .06); noise(.4, .12, 800, 3000); }, fine: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, f, .5, 'sine', .14, i * .13)),
 };
-let itVoice = null;
-function pickVoice() { try { const vs = speechSynthesis.getVoices(); itVoice = vs.find(v => /it[-_]IT/i.test(v.lang)) || vs.find(v => /^it/i.test(v.lang)) || null; } catch (e) {} }
-try { speechSynthesis.onvoiceschanged = pickVoice; pickVoice(); } catch (e) {}
-function say(txt) { try { if (!('speechSynthesis' in window)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(txt); u.lang = 'it-IT'; if (itVoice) u.voice = itVoice; u.rate = 1; speechSynthesis.speak(u); } catch (e) {} }
-function stopVoice() { try { speechSynthesis.cancel(); } catch (e) {} }
-/* Voce narrante: file MP3 nella cartella audio/ (se mancano si usa la sintesi vocale del browser) */
-const AUDIO_DIR = 'audio/', voiceCache = {};
-let voiceSrc = null, voiceKey = null;
-function duck(on) { if (master && actx) master.gain.setTargetAtTime(on ? 0.3 : 0.8, actx.currentTime, 0.15); }
-async function narrate(key, fallback) {
-  initAudio(); stopNarration(); voiceKey = key; setListen(true);
-  try {
-    if (!actx) throw new Error('audio');
-    let buf = voiceCache[key];
-    if (!buf) { const r = await fetch(AUDIO_DIR + key + '.mp3'); if (!r.ok) throw new Error('404'); buf = voiceCache[key] = await actx.decodeAudioData(await r.arrayBuffer()); }
-    if (voiceKey !== key) return;
-    const src = actx.createBufferSource(); src.buffer = buf;
-    const g = actx.createGain(); g.gain.value = 1.5; src.connect(g).connect(actx.destination);
-    src.onended = () => { if (voiceSrc === src) { voiceSrc = null; voiceKey = null; duck(false); setListen(false); } };
-    src.start(); voiceSrc = src; duck(true);
-  } catch (e) { if (voiceKey === key) { say(fallback); setTimeout(() => { if (voiceKey === key) { voiceKey = null; setListen(false); } }, 6000); } }
+const voci = new Map(); let voce = null, voceK = null, voceT0 = 0, sentito = {};
+async function carica(k) { if (voci.has(k)) return voci.get(k); const r = await fetch('audio/' + k + '.mp3'); if (!r.ok) throw 0; const b = await actx.decodeAudioData(await r.arrayBuffer()); voci.set(k, b); if (voci.size > 7) voci.delete(voci.keys().next().value); return b; }
+async function narra(k) {
+  audio(); zitto(); if (!actx) return; voceK = k; bottoneVoce();
+  try { const b = await carica(k); if (voceK !== k) return; const s = actx.createBufferSource(); s.buffer = b; const g = actx.createGain(); g.gain.value = 1.35; s.connect(g).connect(actx.destination); s.onended = () => { if (voce === s) zitto(); }; s.start(); voce = s; voceT0 = actx.currentTime; sentito[k] = performance.now(); musica.gain.setTargetAtTime(.35, actx.currentTime, .3); } catch (e) { if (voceK === k) zitto(); }
 }
-function stopNarration() { voiceKey = null; if (voiceSrc) { try { voiceSrc.onended = null; voiceSrc.stop(); } catch (e) {} voiceSrc = null; } stopVoice(); duck(false); setListen(false); }
-function setListen(on) { if (typeof bListen !== 'undefined') bListen.setLabel(on ? 'STOP VOCE' : 'ASCOLTA'); }
-const slugOf = b => b.nome.toLowerCase();
+function zitto() { voceK = null; if (voce) { const v = voce; voce = null; try { v.onended = null; v.stop(); } catch (e) {} } if (musica) musica.gain.setTargetAtTime(1, actx.currentTime, .6); sottotitolo(''); bottoneVoce(); }
+function aggiornaSub() { if (!voce || !voceK) return; const m = TESTI[voceK]; if (!m) return; const t = actx.currentTime - voceT0; let s = ''; for (const [a, x] of m.s) if (t >= a - .1) s = x; sottotitolo(s); }
 
 /* =========================================================
-   LABORATORIO: il corpo celeste sezionato
+   LABORATORIO: il corpo celeste aperto a strati
    ========================================================= */
 const lab = new THREE.Group(); lab.visible = false; scene.add(lab);
-const labModel = new THREE.Group(); lab.add(labModel);
-const labTitle = new Panel(1.4, 0.24, 1400, 240); labTitle.mesh.position.set(0, 0.7, 0); lab.add(labTitle.mesh);
-const layerPanel = new Panel(0.8, 1.15, 800, 1150); layerPanel.mesh.position.set(-1.2, 0.02, 0.3); layerPanel.mesh.rotation.y = 0.5; lab.add(layerPanel.mesh);
-const dataPanel = new Panel(0.8, 1.15, 800, 1150); dataPanel.mesh.position.set(1.2, 0.02, 0.3); dataPanel.mesh.rotation.y = -0.5; lab.add(dataPanel.mesh);
-const LB_Y0 = 0.36, LB_DY = 0.082;
-const layerBtns = [];
-for (let k = 0; k < 6; k++) {
-  const b = makeButton('', () => selectLayer(b.layerIdx), ['#1b2650', '#24346e'], { w: 0.68, h: 0.068, fs: 30, dot: '#fff' });
-  b.mesh.position.set(0, LB_Y0 - k * LB_DY, 0.005); layerPanel.mesh.add(b.mesh); layerBtns.push(b); labButtons.push(b);
-}
-const bMinus = makeButton('− 5 kg', () => { weight = Math.max(10, weight - 5); drawData(); }, ['#1f7bff', '#00c2ff'], { w: 0.3, h: 0.08, fs: 34 });
-const bPlus = makeButton('+ 5 kg', () => { weight = Math.min(150, weight + 5); drawData(); }, ['#1f7bff', '#00c2ff'], { w: 0.3, h: 0.08, fs: 34 });
-const bDrop = makeButton('LASCIA CADERE LE MELE', () => dropApples(), ['#ff6a3d', '#ff2f7a'], { w: 0.66, h: 0.085, fs: 32 });
-bMinus.mesh.position.set(-0.17, -0.27, 0.005); bPlus.mesh.position.set(0.17, -0.27, 0.005); bDrop.mesh.position.set(0, -0.39, 0.005);
-[bMinus, bPlus, bDrop].forEach(b => { dataPanel.mesh.add(b.mesh); labButtons.push(b); });
-const bSplit = makeButton('SEPARA GLI STRATI', () => toggleExplode(), ['#5a4bff', '#9b5cff'], { w: 0.42, h: 0.09, fs: 30 });
-const bListen = makeButton('ASCOLTA', () => listen(), ['#14a37f', '#1fd1a0'], { w: 0.26, h: 0.09, fs: 30 });
-const bClose = makeButton('CHIUDI', () => closeLab(), ['#ff6a3d', '#ff2f7a'], { w: 0.26, h: 0.09, fs: 30 });
-bSplit.mesh.position.set(-0.3, -0.66, 0.1); bListen.mesh.position.set(0.1, -0.66, 0.1); bClose.mesh.position.set(0.4, -0.66, 0.1);
-[bSplit, bListen, bClose].forEach(b => { lab.add(b.mesh); labButtons.push(b); });
+const modello = new THREE.Group(); lab.add(modello);
+const labDir = new THREE.Vector4(0, 0, 0, 1);
+const pTit = new Panel(1.5, .24, 1500, 240); pTit.mesh.position.set(0, .7, -.1); lab.add(pTit.mesh);
+const pStr = new Panel(.82, 1.16, 902, 1276); pStr.mesh.position.set(-1.32, .02, .34); pStr.mesh.rotation.y = .58; lab.add(pStr.mesh);
+const pDat = new Panel(.82, 1.16, 902, 1276); pDat.mesh.position.set(1.32, .02, .34); pDat.mesh.rotation.y = -.58; lab.add(pDat.mesh);
+const SB = []; for (let k = 0; k < 6; k++) { const b = makeButton('', () => seleziona(b.i), { w: .72, h: .066, fs: 34 }); b.mesh.position.set(0, .37 - k * .078, .004); pStr.mesh.add(b.mesh); SB.push(b); labB.push(b); }
+const bMeno = makeButton('Meno 5 kg', () => { peso = Math.max(10, peso - 5); disegnaDati(); }, { w: .34, h: .07 }), bPiu = makeButton('Più 5 kg', () => { peso = Math.min(150, peso + 5); disegnaDati(); }, { w: .34, h: .07 }), bMele = makeButton('Lascia cadere le mele', mele, { w: .72, h: .075, primario: true });
+bMeno.mesh.position.set(-.19, -.275, .004); bPiu.mesh.position.set(.19, -.275, .004); bMele.mesh.position.set(0, -.375, .004); [bMeno, bPiu, bMele].forEach(b => { pDat.mesh.add(b.mesh); labB.push(b); });
+const bSep = makeButton('Separa gli strati', separa, { w: .4, h: .08 }), bVoce = makeButton('Ascolta', ascolta, { w: .3, h: .08 }), bChiudi = makeButton('Chiudi', chiudi, { w: .26, h: .08 });
+bSep.mesh.position.set(-.32, -.64, .12); bVoce.mesh.position.set(.05, -.64, .12); bChiudi.mesh.position.set(.35, -.64, .12); [bSep, bVoce, bChiudi].forEach(b => { lab.add(b.mesh); labB.push(b); });
+function bottoneVoce() { if (typeof bVoce !== 'undefined') bVoce.setLabel(voceK ? 'Ferma la voce' : 'Ascolta'); }
+/* richiami con linea verso gli strati */
+const rich = []; for (let i = 0; i < 6; i++) { const P = new Panel(.36, .06, 396, 66); P.mesh.userData = { kind: 'strato', i }; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); const L = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0xedf0f4, transparent: true, opacity: .55, depthTest: false, toneMapped: false })); L.renderOrder = 19; L.frustumCulled = false; lab.add(P.mesh, L); rich.push({ P, L }); }
 
-// mele per l'esperimento sulla gravità
-function makeApple(color) {
-  const g = new THREE.Group();
-  const a = new THREE.Mesh(new THREE.SphereGeometry(0.035, 24, 16), new THREE.MeshStandardMaterial({ color, roughness: 0.4 })); a.scale.y = 0.92; g.add(a);
-  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, 0.02), new THREE.MeshStandardMaterial({ color: 0x5a3a1a })); stem.position.y = 0.04; g.add(stem);
-  return g;
-}
-const APPLE_TOP = 0.45, APPLE_BOTTOM = -0.52, DROP_H = APPLE_TOP - APPLE_BOTTOM;   // ~1 metro
-const apples = [{ m: makeApple(0xd9302f), x: 0.62 }, { m: makeApple(0x7ccf3a), x: 0.76 }].map(a => { a.m.position.set(a.x, APPLE_TOP, 0.32); lab.add(a.m); return { ...a, y: APPLE_TOP, v: 0, t: 0, falling: false, done: false }; });
-const appleLabels = [makeLabel('Terra', 0.3, '#5fb4ff'), makeLabel('', 0.3)];
-appleLabels.forEach((l, i) => { l.position.set(apples[i].x, APPLE_BOTTOM - 0.07, 0.32); lab.add(l); });
-for (const a of apples) { const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.01, 24), new THREE.MeshStandardMaterial({ color: 0x334466, metalness: 0.5, roughness: 0.4 })); disc.position.set(a.x, APPLE_BOTTOM - 0.04, 0.32); lab.add(disc); }
-const ruler = new THREE.Mesh(new THREE.BoxGeometry(0.008, DROP_H, 0.008), new THREE.MeshBasicMaterial({ color: 0x7fe3ff, transparent: true, opacity: 0.5 }));
-ruler.position.set(0.69, (APPLE_TOP + APPLE_BOTTOM) / 2 - 0.02, 0.28); lab.add(ruler);
-const rulerLabel = makeLabel('1 metro', 0.26, '#7fe3ff'); rulerLabel.position.set(0.69, APPLE_TOP + 0.08, 0.32); lab.add(rulerLabel);
-
-let body = null, layers = [], wedge = 0, labT = 0, exploded = false, selLayer = -1, weight = 40, dropRes = null, hoverLayer = -1;
-const SEG_W = 48, SEG_H = 32;
-
-function disposeObj(o) { o.traverse(x => { if (x.geometry) x.geometry.dispose(); if (x.material && !x.material.map?.userData?.shared) x.material.dispose?.(); }); }
-function buildLab(b) {
-  while (labModel.children.length) { const c = labModel.children[0]; labModel.remove(c); disposeObj(c); }
-  layers = [];
-  const n = b.strati.length, maxVr = Math.max(...b.strati.map(s => s.vr)), R = 0.42 / maxVr;
+let corpo = null, strati = [], labT = 0, aperto = 0, separato = false, sel = -1, peso = 40, res = null, hovS = -1, hdT = null;
+const bloccaPianeta = new Set();
+function costruisci(b) {
+  while (modello.children.length) { const c = modello.children[0]; modello.remove(c); c.traverse(o => { if (o.geometry && o.geometry !== M.sfera && o.geometry !== M.sferaLeggera) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }
+  if (hdT) { hdT.forEach(t => t.dispose()); } hdT = []; strati = [];
+  const n = b.strati.length, an = ANELLI[b.nome], maxR = an ? an.r[1] * .82 : Math.max(...b.strati.map(s => s.vr)), R = .47 / maxR;
+  modello.scale.setScalar(1); modello.rotation.set(.24, -.3, b === SOLE ? 0 : Math.min(b.tilt, .4) * -.5); if (b.nome === 'Urano') modello.rotation.z = -.5;
   b.strati.forEach((s, i) => {
-    const rIn = i ? b.strati[i - 1].vr * R : 0, rOut = s.vr * R;
-    const group = new THREE.Group(), rot = new THREE.Group(); group.add(rot); labModel.add(group);
-    const map = s.surf ? b.tex : s.rock ? rockTex(s.rock) : grainTex;
-    const col = new THREE.Color(s.surf || s.rock ? '#ffffff' : s.col);
-    const glowCol = new THREE.Color(s.col);
-    const mk = (side) => new THREE.MeshStandardMaterial({ color: col, map, emissive: glowCol, emissiveIntensity: s.glow, emissiveMap: s.surf && b === SOLE ? map : null, roughness: 0.8, side, transparent: !!s.alpha, opacity: s.alpha || 1, depthWrite: !s.alpha });
-    const mat = mk(THREE.FrontSide);
-    const capMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(s.col), map: grainTex, emissive: glowCol, emissiveIntensity: Math.max(s.glow, 0.15), roughness: 0.9, side: THREE.DoubleSide, transparent: !!s.alpha, opacity: s.alpha || 1, depthWrite: !s.alpha });
-    const shell = new THREE.Mesh(new THREE.SphereGeometry(rOut, SEG_W, SEG_H), mat);
-    const capGeo = new THREE.RingGeometry(rIn, rOut, 64, 1, -Math.PI / 2, Math.PI);
-    const capA = new THREE.Mesh(capGeo, capMat), capB = new THREE.Mesh(capGeo, capMat);
-    rot.add(shell, capA, capB);
-    if (b.anelli && s.surf) shell.add(makeRing(rOut));
-    [shell, capA, capB].forEach(m => { m.userData = { kind: 'layer', i }; if (s.alpha) m.renderOrder = 2 + i; });
-    const lab_ = makeLabel(s.n, 0.32, '#ffffff'); lab_.material.depthTest = false; lab_.renderOrder = 50;
-    const TH = [0, 0.9, -0.6, 1.2, -1.1, 0.35], th = TH[i] ?? 0, rm = (rIn + rOut) / 2;
-    lab_.position.set(Math.cos(th) * Math.max(rm, 0.05), Math.sin(th) * Math.max(rm, 0.05), 0.02); capA.add(lab_);
-    layers.push({ s, group, rot, shell, capA, capB, mat, capMat, rIn, rOut, label: lab_, baseGlow: s.glow, baseCapGlow: Math.max(s.glow, 0.15), alpha: s.alpha || 1 });
+    const r0 = i ? b.strati[i - 1].vr * R : 0, r1 = s.vr * R, g = new THREE.Group(), mats = []; modello.add(g);
+    let m; const sup = s.kind === 'sup' || s.kind === 'suolo';
+    if (sup && b === SOLE) { m = M.matSole(TX.sole); m.side = THREE.DoubleSide; }
+    else if (sup) { const o = s.kind === 'suolo' ? { map: TX.suolo, rilievo: TX.suoloR, forza: 2.5 } : opz(b, { anelli: null }); m = M.matPianeta({ ...o, fill: .09, luce: (o.luce || 1.8) * 1.12 }); m.side = THREE.DoubleSide; m.uniforms.uDentro.value.set(b.strati[i - 1].col); m.uniforms.uDir.value = labDir; m.uniforms.uUo.value = { Terra: -.21, Giove: -.12, Marte: -.06 }[b.nome] || 0; }
+    else m = M.matInterno(s, 0, r1, labDir);
+    const sh = new THREE.Mesh(M.sfera, m); sh.scale.setScalar(r1); if (b.flat) g.scale.y = b.flat; g.add(sh); mats.push(m); if (m.transparent) sh.renderOrder = 5 + i;
+    if (sup && b !== SOLE && HD.has(b.nome) || s.kind === 'suolo') { const L = new THREE.TextureLoader(), nome = s.kind === 'suolo' ? 'venere-suolo-hd' : slug(b) + '-hd'; const me = m; const metti = (f, u, c) => { const t = tex(f, c, 'webp', { load: url => { const q = L.load(url, () => { if (corpo === b) me.uniforms[u].value = q; }); return q; } }); hdT.push(t); }; metti(nome, 'tMap', true); if (b.nome === 'Terra' && s.kind === 'sup') metti('terra-maschere-hd', 'tMask', false); }
+    if (sup && b !== SOLE && b.atm && !b.strati.some(q => q.kind === 'aria')) { const a = M.alone(b, labDir); a.scale.setScalar(r1 * (1 + b.atmH)); g.add(a); }
+    if (s.kind === 'aria') { const a = M.alone({ ...b, atmH: b.atmH * 1.1 }, labDir); a.scale.setScalar(r1 * (1 + b.atmH * 1.1)); g.add(a); }
+    if (an && s.kind === 'sup') { const a = M.anelli(an.t, an.r[0], an.r[1], an.luce * .8, an.op); a.scale.setScalar(R); a.material.uniforms.uDir.value = labDir; g.add(a); }
+    if (b === SOLE && s.n === 'Corona') { const a = M.corona(R, 2.3, .6, 1.02); g.add(a); }
+    const caps = []; if (i > 0) for (const sg of [-1, 1]) { const cm = M.matInterno(sup ? { ...s, kind: b === SOLE ? 'plasma' : b.nome === 'Giove' || b.nome === 'Saturno' || b.nome === 'Urano' || b.nome === 'Nettuno' || b.nome === 'Venere' && s.kind === 'sup' ? 'gas' : 'roccia', glow: s.glow * .7 } : s, r0, r1, labDir); cm.uniforms.uCap.value = 1; cm.side = THREE.DoubleSide; const c = new THREE.Mesh(new THREE.RingGeometry(r0, r1, 96, 3, -Math.PI / 2, Math.PI), cm); c.userData = { kind: 'strato', i }; c.renderOrder = cm.transparent ? 5 + i : 0; g.add(c); caps.push({ c, sg }); mats.push(cm); }
+    sh.userData = { kind: 'strato', i }; strati.push({ s, g, sh, caps, mats, r0, r1, W: i === 0 ? 0 : .5 + .52 * i / Math.max(1, n - 1), el: n > 1 ? lerp(-.35, .95, i / (n - 1)) : 0 });
   });
-  setWedge(0);
+  apri(0);
 }
-function setWedge(w) {
-  wedge = w;
-  const phiB = Math.PI * 2 - w, phiC = Math.PI * 2 - w / 2;
-  const rotY = -Math.atan2(-Math.cos(phiC), Math.sin(phiC));
-  for (const L of layers) {
-    if (w > 0.001) { L.shell.geometry.dispose(); L.shell.geometry = new THREE.SphereGeometry(L.rOut, SEG_W, SEG_H, 0, phiB); }
-    L.capA.rotation.y = Math.PI; L.capB.rotation.y = Math.PI + phiB;
-    L.capA.visible = L.capB.visible = w > 0.02;
-    L.rot.rotation.set(0.22, rotY - 0.45, 0);
-  }
-}
+function apri(k) { aperto = k; for (const L of strati) { const w = L.W * k; for (const m of L.mats) if (m.uniforms.uWedge) m.uniforms.uWedge.value = w; for (const { c, sg } of L.caps) { c.visible = w > .01; c.rotation.y = sg * w - Math.PI / 2; const u = c.material.uniforms.uCapA; u.value = c.rotation.y; } } }
 function openLab(b) {
-  initAudio(); stopNarration();
-  body = b; buildLab(b);
-  exploded = false; selLayer = -1; labT = 0; dropRes = null;
-  bSplit.setLabel('SEPARA GLI STRATI');
-  camera.getWorldPosition(camPos); camFwdH(camFwd);
-  lab.position.copy(camPos).addScaledVector(camFwd, 1.75); lab.position.y = camPos.y - 0.12;
-  lab.lookAt(camPos.x, lab.position.y, camPos.z);
-  lab.scale.setScalar(0.01); lab.visible = true;
-  labTitle.draw((c, w, h) => { c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `900 110px ${FONT}`; c.shadowColor = b.colore; c.shadowBlur = 30; c.fillStyle = b.colore; c.fillText(b.nome.toUpperCase(), w / 2, 95); c.shadowBlur = 0; c.font = `italic 44px ${FONT}`; c.fillStyle = '#c9d4ff'; c.fillText(b.sub, w / 2, 195); });
-  appleLabels[1].material.map.dispose(); const L = makeLabel(b.nome, 0.3, b.colore); appleLabels[1].material.map = L.material.map; appleLabels[1].material.needsUpdate = true;
-  apples.forEach(a => { a.y = APPLE_TOP; a.v = 0; a.falling = false; a.done = false; a.m.position.y = APPLE_TOP; });
-  drawLayers(); drawData();
-  layerBtns.forEach((btn, k) => {
-    const i = b.strati.length - 1 - k;
-    btn.mesh.visible = i >= 0;
-    if (i >= 0) { btn.layerIdx = i; btn.setLabel(b.strati[i].n, b.strati[i].col); btn.setActive(false); }
-  });
-  SFX.whoosh(); setTimeout(() => SFX.open(), 700);
-  layerPanel.mesh.position.set(-1.2, 0.02, 0.3); layerPanel.mesh.rotation.set(0, 0.5, 0);
-  dataPanel.mesh.position.set(1.2, 0.02, 0.3); dataPanel.mesh.rotation.set(0, -0.5, 0);
-  setTimeout(() => { if (body === b && lab.visible) narrate(slugOf(b), b.intro); }, 1000);
+  audio(); corpo = b; costruisci(b); separato = false; sel = -1; labT = 0; res = null; bSep.setLabel('Separa gli strati');
+  posa(); const dist = xr() ? 1.8 : camera.aspect < 1 ? 2.75 : 2.25 * clamp(1.72 / camera.aspect, 1, 1.7); if (!xr()) { volo = null; pitch = 0; }
+  lab.position.copy(camPos).addScaledVector(camFwd, dist); lab.position.y = camPos.y - (xr() ? .12 : .02); lab.lookAt(camPos.x, lab.position.y, camPos.z); lab.scale.setScalar(.01); lab.visible = true; sistema.visible = false; plancia(false); document.body.classList.add('lab');
+  labDir.set(-.62, .55, .78, 1); tmp.set(labDir.x, labDir.y, labDir.z).applyQuaternion(lab.quaternion); labDir.set(tmp.x, tmp.y, tmp.z, 1);
+  pStr.mesh.position.set(-1.32, .02, .34); pStr.mesh.rotation.set(0, .58, 0); pDat.mesh.position.set(1.32, .02, .34); pDat.mesh.rotation.set(0, -.58, 0);
+  pTit.draw((c, w) => { c.textAlign = 'center'; c.textBaseline = 'middle'; c.shadowColor = '#000'; c.shadowBlur = 20; c.font = `300 128px ${FONT}`; c.fillStyle = INK; c.fillText(b.nome, w / 2, 92); c.font = `400 42px ${FONT}`; c.fillStyle = b.colore; c.fillText(b.sub, w / 2, 200); });
+  frutti.forEach(a => { a.y = SU; a.v = 0; a.on = false; a.m.position.y = SU; }); targaB.draw((c, w, h) => targhetta(c, w, h, b.nome));
+  const n = b.strati.length; SB.forEach((q, k) => { const i = n - 1 - k; q.mesh.visible = i >= 0; if (i >= 0) { q.i = i; q.setLabel(b.strati[i].n, b.strati[i].col); q.setActive(false); } });
+  rich.forEach((r, i) => { const on = i < n; r.P.mesh.visible = r.L.visible = on; if (on) r.P.draw((c, w, h) => { let f = 34; c.textBaseline = 'middle'; c.textAlign = 'right'; c.shadowColor = '#000'; c.shadowBlur = 10; c.fillStyle = INK; do c.font = `500 ${f}px ${FONT}`; while (c.measureText(b.strati[i].n).width > w - 16 && --f > 18); c.fillText(b.strati[i].n, w - 8, h / 2); }); });
+  disegnaStrati(); disegnaDati(); SFX.viaggio(); setTimeout(() => SFX.apri(), 650);
+  if (!xr()) camera.rotation.set(0, 0, 0);
+  if (!(sentito[slug(b)] > performance.now() - 90000)) setTimeout(() => { if (corpo === b) narra(slug(b)); }, 900);
 }
-function closeLab() { lab.visible = false; body = null; stopNarration(); }
-function toggleExplode() { exploded = !exploded; bSplit.setLabel(exploded ? 'RICOMPONI' : 'SEPARA GLI STRATI'); SFX.explode(); }
-function selectLayer(i) {
-  if (i === undefined || i < 0) return;
-  selLayer = selLayer === i ? -1 : i;
-  layers.forEach((L, k) => {
-    const dim = selLayer >= 0 && k !== selLayer;
-    [L.mat, L.capMat].forEach(m => { m.transparent = dim || L.alpha < 1; m.opacity = dim ? Math.min(0.18, L.alpha) : L.alpha; m.depthWrite = !m.transparent; m.needsUpdate = true; });
-  });
-  layerBtns.forEach(b => b.setActive(b.layerIdx === selLayer && b.mesh.visible));
-  drawLayers(); SFX.layer();
-  if (selLayer >= 0) { const s = body.strati[selLayer]; narrate(slugOf(body) + '-' + selLayer, s.n + '. ' + s.desc); } else stopNarration();
-}
-function listen() {
-  if (!body) return;
-  if (voiceKey) { stopNarration(); return; }
-  if (selLayer >= 0) { const s = body.strati[selLayer]; narrate(slugOf(body) + '-' + selLayer, s.n + '. Temperatura: ' + s.t + '. ' + s.desc); }
-  else narrate(slugOf(body), body.intro);
-}
-function drawLayers() {
-  const b = body; if (!b) return;
-  layerPanel.draw((c, w, h) => {
-    card(c, w, h, b.colore); c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.fillStyle = b.colore; c.font = `900 50px ${FONT}`; c.fillText('COM\'È FATTO DENTRO', w / 2, 62);
-    c.fillStyle = '#a9b8e6'; c.font = `28px ${FONT}`; c.fillText('Dall\'esterno al centro · tocca uno strato', w / 2, 112);
-    const n = b.strati.length, y0 = Math.round((0.575 - (LB_Y0 - (n - 1) * LB_DY)) * 1000) + 60;
-    c.textAlign = 'left'; c.textBaseline = 'alphabetic';
-    if (selLayer < 0) {
-      c.fillStyle = '#c9d4ff'; c.font = `32px ${FONT}`;
-      wrap(c, 'Punta uno strato del modello o uno dei pulsanti qui sopra per scoprire quanto è spesso, quanto è caldo e di cosa è fatto.', 44, y0 + 10, w - 88, 42);
-    } else {
-      const s = b.strati[selLayer];
-      c.fillStyle = s.col; c.font = `900 46px ${FONT}`; c.fillText(s.n.toUpperCase(), 44, y0);
-      let y = y0 + 52; c.font = `30px ${FONT}`;
-      for (const [k, v] of [['Spessore', s.sp], ['Temperatura', s.t], ['Composizione', s.comp], ['Stato', s.st]]) {
-        c.fillStyle = '#8fa0d8'; c.fillText(k + ':', 44, y); const kw = c.measureText(k + ': ').width;
-        c.fillStyle = '#ffffff'; y = wrap(c, v, 44 + kw, y, w - 88 - kw, 38) + 2;
-      }
-      c.fillStyle = '#e8ecff'; c.font = `italic 30px ${FONT}`; wrap(c, s.desc, 44, y + 12, w - 88, 38);
-    }
+function chiudi() { if (!lab.visible) return; lab.visible = false; corpo = null; sistema.visible = true; document.body.classList.remove('lab'); zitto(); plancia(true); }
+function separa() { separato = !separato; bSep.setLabel(separato ? 'Ricomponi' : 'Separa gli strati'); SFX.separa(); }
+function seleziona(i) { if (i == null || i < 0 || !corpo) return; sel = sel === i ? -1 : i; SB.forEach(b => b.setActive(b.mesh.visible && b.i === sel)); disegnaStrati(); SFX.strato(); if (sel >= 0) narra(slug(corpo) + '-' + sel); else zitto(); }
+function ascolta() { if (voceK) return zitto(); if (corpo) narra(sel >= 0 ? slug(corpo) + '-' + sel : slug(corpo)); }
+function disegnaStrati() {
+  const b = corpo; if (!b) return; pStr.draw((c, w, h) => {
+    scheda(c, w, h); c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = INK; c.font = `400 52px ${FONT}`; c.fillText('Com’è fatto dentro', 54, 74); c.fillStyle = MUTO; c.font = `400 28px ${FONT}`; c.fillText('Dalla superficie al centro. Tocca uno strato.', 54, 124);
+    c.textBaseline = 'alphabetic'; let y = 638 - (.37 - (b.strati.length - 1) * .078) * 1100 + 105;
+    if (sel < 0) { c.fillStyle = '#C9D1DB'; c.font = `400 34px ${FONT}`; wrap(c, 'Scegli uno strato per scoprire quanto è spesso, quanto è caldo e di che cosa è fatto.', 54, y, w - 108, 46); return; }
+    const s = b.strati[sel]; c.fillStyle = s.col; c.font = `500 48px ${FONT}`; c.fillText(s.n, 54, y); y += 54;
+    for (const [k, v] of [['Temperatura', s.t], ['Spessore', s.sp], ['Fatto di', s.comp], ['Stato', s.st]]) { c.font = `400 29px ${FONT}`; c.fillStyle = MUTO; c.fillText(k, 54, y); c.fillStyle = INK; c.font = `500 29px ${FONT}`; y = wrap(c, v, 224, y, w - 278, 36) + 9; }
+    c.fillStyle = 'rgba(237,240,244,.16)'; c.fillRect(54, y - 26, w - 108, 2); c.fillStyle = '#C9D1DB'; c.font = `400 ${s.desc.length > 175 ? 27 : 30}px ${FONT}`; wrap(c, s.desc, 54, y + 20, w - 108, s.desc.length > 175 ? 34 : 38);
   });
 }
-function drawData() {
-  const b = body; if (!b) return;
-  const g = b.dati.g, rel = g / 9.81;
-  dataPanel.draw((c, w, h) => {
-    card(c, w, h, b.colore); c.textBaseline = 'middle';
-    c.textAlign = 'center'; c.fillStyle = b.colore; c.font = `900 50px ${FONT}`; c.fillText('CARTA D\'IDENTITÀ', w / 2, 62);
-    const rows = [['Raggio', b.dati.raggio], ['Gravità', fmt(g, 2) + ' m/s² (' + fmt(rel, 2) + ' × Terra)'], ['Temperatura', b.dati.temp], ['Durata del giorno', b.dati.giorno], ['Durata dell\'anno', b.dati.anno], ['Distanza dal Sole', b.dati.dist]];
-    let y = 125;
-    rows.forEach(([k, v], i) => {
-      if (i % 2 === 0) { c.fillStyle = 'rgba(255,255,255,0.05)'; c.fillRect(30, y - 34, w - 60, 70); }
-      c.textAlign = 'left'; c.fillStyle = '#8fa0d8'; c.font = `24px ${FONT}`; c.fillText(k, 44, y - 15);
-      c.fillStyle = '#fff'; c.font = `700 ${v.length > 34 ? 24 : 28}px ${FONT}`; c.fillText(v, 44, y + 17);
-      y += 70;
-    });
-    // bilancia
-    y += 8; c.textAlign = 'center'; c.fillStyle = '#ffd27a'; c.font = `900 36px ${FONT}`; c.fillText('LA TUA BILANCIA QUI', w / 2, y);
-    c.font = `30px ${FONT}`; c.fillStyle = '#c9d4ff'; c.fillText('Sulla Terra pesi: ' + weight + ' kg', w / 2, y + 46);
-    c.font = `900 50px ${FONT}`; c.fillStyle = '#ffffff'; c.fillText(fmt(weight * rel, 1) + ' kg', w / 2, y + 102);
-    c.font = `26px ${FONT}`; c.fillStyle = '#a9b8e6';
-    c.fillText('Un salto di 50 cm diventerebbe ' + (b === SOLE ? 'di ' + fmt(50 / rel, 1) + ' cm' : 'di ' + fmt(50 / rel, 0) + ' cm'), w / 2, y + 150);
-    // esperimento
-    c.font = `26px ${FONT}`; c.fillStyle = '#c9d4ff';
-    if (dropRes) { c.fillStyle = '#ffd27a'; c.font = `700 28px ${FONT}`; c.fillText('Mela da 1 metro: Terra ' + fmt(dropRes.e, 2) + ' s · ' + b.nome + ' ' + fmt(dropRes.p, 2) + ' s', w / 2, 1100); }
-    else c.fillText('Prova: quanto ci mette una mela a cadere?', w / 2, 1100);
-    if (b === SOLE) { c.font = `italic 22px ${FONT}`; c.fillStyle = '#ff9a7a'; c.fillText('(sul Sole non si può stare: è tutto gas rovente!)', w / 2, y + 182); }
+function disegnaDati() {
+  const b = corpo; if (!b) return; const g = b.dati.g, k = g / 9.81; pDat.draw((c, w) => {
+    scheda(c, w, 1276); c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = INK; c.font = `400 52px ${FONT}`; c.fillText('Carta d’identità', 54, 74); let y = 146;
+    for (const [a, v] of [['Raggio', b.dati.raggio], ['Gravità', fmt(g, 2) + ' m/s², ' + fmt(k, 2) + ' volte la Terra'], ['Temperatura', b.dati.temp], ['Un giorno dura', b.dati.giorno], ['Un anno dura', b.dati.anno], ['Dal Sole', b.dati.dist]]) { if (v === '—') continue; c.fillStyle = MUTO; c.font = `400 27px ${FONT}`; c.fillText(a, 54, y); c.fillStyle = INK; let f = 30; do c.font = `500 ${f}px ${FONT}`; while (c.measureText(v).width > w - 330 && --f > 19); c.fillText(v, 262, y); c.fillStyle = 'rgba(237,240,244,.12)'; c.fillRect(54, y + 29, w - 108, 1.5); y += 60; }
+    y = 545; c.fillStyle = b.colore; c.font = `500 36px ${FONT}`; c.fillText('Quanto peseresti qui?', 54, y); c.fillStyle = MUTO; c.font = `400 29px ${FONT}`; c.fillText('Sulla Terra la bilancia segna ' + peso + ' kg', 54, y + 46); c.fillStyle = MUTO; c.fillText('Qui segnerebbe', 54, y + 104); c.textAlign = 'right'; c.fillStyle = INK; c.font = `300 92px ${FONT}`; c.fillText(fmt(peso * k) + ' kg', w - 54, y + 108);
+    c.textAlign = 'left'; c.fillStyle = MUTO; c.font = `400 27px ${FONT}`; c.fillText(b === SOLE ? 'Ma sul Sole non c’è un suolo su cui stare in piedi.' : 'Un salto di 50 cm diventerebbe di ' + fmt(50 / k, 0) + ' cm.', 54, y + 184);
+    c.fillStyle = INK; c.font = `400 29px ${FONT}`; if (res) { c.fillText('Caduta da 1 metro', 54, 1140); c.fillStyle = MUTO; c.fillText('Terra ' + fmt(res[0], 2) + ' s', 54, 1186); c.fillStyle = b.colore; c.fillText(b.nome + ' ' + fmt(res[1], 2) + ' s', 330, 1186); } else { c.fillStyle = MUTO; c.fillText('Dove cade più in fretta una mela?', 54, 1140); c.fillText('Guarda le due mele accanto al modello.', 54, 1180); }
   });
 }
-function dropApples() {
-  if (!body) return;
-  const gs = [9.81, body.dati.g];
-  apples.forEach((a, i) => { a.y = APPLE_TOP; a.v = 0; a.t = 0; a.g = gs[i]; a.falling = true; a.done = false; a.m.position.y = APPLE_TOP; });
-  dropRes = { e: Math.sqrt(2 * DROP_H / 9.81), p: Math.sqrt(2 * DROP_H / body.dati.g) };
-  SFX.drop(); setTimeout(drawData, 1200);
-}
-function updateLab(dt, t) {
-  if (!lab.visible) return;
-  labT += dt;
-  lab.scale.setScalar(Math.min(1, lab.scale.x + dt * 3));
-  // apertura: 0–0.8 s ruota chiuso, 0.8–2.0 s si apre lo spicchio
-  if (labT < 0.8) layers.forEach(L => L.rot.rotation.y += dt * 4);
-  else if (wedge < Math.PI / 2 - 0.001) { const k = clamp((labT - 0.8) / 1.2, 0, 1), e = 1 - Math.pow(1 - k, 3); setWedge(e * Math.PI / 2); }
-  const n = layers.length, spacing = n > 4 ? 0.2 : 0.27;
-  layers.forEach((L, i) => {
-    const target = exploded ? (n - 1 - i) * spacing : 0;
-    L.group.position.z += (target - L.group.position.z) * damp(4, dt);
-    L.group.position.y += ((exploded ? (n - 1 - i) * 0.03 : 0) - L.group.position.y) * damp(4, dt);
-    const hi = hoverLayer === i ? 0.6 : 0;
-    L.mat.emissiveIntensity = L.baseGlow * (body === SOLE ? 1 + Math.sin(t * 2 + i) * 0.1 : 1) + hi;
-    L.capMat.emissiveIntensity = L.baseCapGlow + hi + (selLayer === i ? 0.3 + Math.sin(t * 5) * 0.2 : 0);
-    L.label.visible = selLayer < 0 || selLayer === i;
+/* due mele, un metro di caduta */
+const SU = .47, GIU = -.53, frutti = [[.66, 0xb8231f], [.84, 0x7fae32]].map(([x, col]) => { const m = new THREE.Group(), a = new THREE.Mesh(new THREE.SphereGeometry(.036, 28, 20), new THREE.MeshStandardMaterial({ color: col, roughness: .35, emissive: col, emissiveIntensity: .25 })); a.scale.y = .9; const g = new THREE.Mesh(new THREE.CylinderGeometry(.002, .003, .022), new THREE.MeshBasicMaterial({ color: 0x6b4a2a })); g.position.y = .038; m.add(a, g); m.position.set(x, SU, .22); lab.add(m); const base_ = new THREE.Mesh(new THREE.CylinderGeometry(.055, .055, .006, 40), new THREE.MeshBasicMaterial({ color: 0x3a4452 })); base_.position.set(x, GIU - .036, .22); const asta = new THREE.Mesh(new THREE.BoxGeometry(.002, 1, .002), new THREE.MeshBasicMaterial({ color: 0xedf0f4, transparent: true, opacity: .25 })); asta.position.set(x, (SU + GIU) / 2, .2); lab.add(base_, asta); return { m, y: SU, v: 0, on: false, g: 9.81 }; });
+lab.add(new THREE.HemisphereLight(0xffffff, 0x333844, 1.2));
+function targhetta(c, w, h, t) { c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = INK; c.font = `500 40px ${FONT}`; c.fillText(t, w / 2, h / 2); }
+const targaA = new Panel(.18, .05, 216, 60), targaB = new Panel(.18, .05, 216, 60); targaA.mesh.position.set(.66, GIU - .075, .22); targaB.mesh.position.set(.84, GIU - .075, .22); lab.add(targaA.mesh, targaB.mesh);
+function mele() { if (!corpo) return; frutti.forEach((a, i) => { a.y = SU; a.v = 0; a.on = true; a.g = i ? corpo.dati.g : 9.81; }); res = [Math.sqrt(2 / 9.81), Math.sqrt(2 / corpo.dati.g)]; SFX.cade(); setTimeout(disegnaDati, 900); }
+const _p = new V3(), _q = new V3();
+function aggiornaLab(dt, t) {
+  if (!lab.visible) return; labT += dt; lab.scale.setScalar(Math.min(1, lab.scale.x + dt * 2.6)); const k = clamp((labT - .7) / 1.5, 0, 1); if (aperto < 1) apri(k * k * (3 - 2 * k));
+  const n = strati.length, pass = .52 / (n - 1); modello.scale.setScalar(modello.scale.x + ((separato ? .7 : 1) - modello.scale.x) * damp(4, dt));
+  strati.forEach((L, i) => {
+    const f_ = n - 1 - i, k4 = damp(4, dt); L.g.position.z += ((separato ? f_ * pass : 0) - L.g.position.z) * k4; L.g.position.x += ((separato ? (f_ - (n - 1) / 2) * pass * 1.55 : 0) - L.g.position.x) * k4;
+    const f = sel >= 0 && sel !== i ? .16 : 1, hv = hovS === i ? .45 : sel === i ? .16 + Math.sin(t * 3) * .1 : 0; for (const m of L.mats) { m.uniforms.uFade.value += (f - m.uniforms.uFade.value) * damp(8, dt); if (m.uniforms.uHover) m.uniforms.uHover.value += (hv - m.uniforms.uHover.value) * damp(10, dt); }
+    const { P, L: ln } = rich[i], y = n > 1 ? .4 - (n - 1 - i) * (.8 / (n - 1)) : 0, a = -L.W * aperto, rm = i ? (L.r0 + L.r1) / 2 : L.r1 * .8;
+    P.mesh.position.set(-.8, y, .2); _p.set(Math.sin(a) * rm * Math.cos(L.el), Math.sin(L.el) * rm * (corpo.flat || 1), Math.cos(a) * rm * Math.cos(L.el)).add(L.g.position).multiplyScalar(modello.scale.x).applyEuler(modello.rotation);
+    const A = ln.geometry.attributes.position; A.setXYZ(0, -.615, y, .2); A.setXYZ(1, -.56, y, .2); A.setXYZ(2, _p.x, _p.y, _p.z + .004); A.needsUpdate = true; const op = clamp((labT - 2) * 1.5, 0, 1) * (sel < 0 || sel === i ? 1 : .25); ln.material.opacity = .55 * op; P.mesh.material.opacity = op;
   });
-  for (const a of apples) {
-    if (!a.falling) continue;
-    a.v += a.g * dt; a.y -= a.v * dt;
-    if (a.y <= APPLE_BOTTOM) { a.y = APPLE_BOTTOM; a.falling = false; SFX.land(); }
-    a.m.position.y = a.y;
-  }
+  for (const a of frutti) if (a.on) { a.v += a.g * dt; a.y -= a.v * dt; if (a.y <= GIU) { a.y = GIU; a.on = false; SFX.terra(); } a.m.position.y = a.y; }
 }
 
-/* ---------- CONTROLLER ---------- */
-const BLADE = 0.8, SABER_COLORS = [0x30d8ff, 0xff3df0];
-const controllers = [];
-function pulse(c, intensity, ms) { try { const a = c && c.userData.input && c.userData.input.gamepad && c.userData.input.gamepad.hapticActuators; if (a && a[0]) a[0].pulse(intensity, ms); } catch (e) {} }
+/* =========================================================
+   VOLO E VIAGGI
+   ========================================================= */
+const camPos = new V3(), camFwd = new V3(), tmp = new V3(), tmp2 = new V3(), destra = new V3(), rayO = new V3(), rayD = new V3(), tq = new THREE.Quaternion();
+function posa() { camera.updateWorldMatrix(true, false); camera.getWorldPosition(camPos); camera.getWorldDirection(camFwd); camFwd.y = 0; if (camFwd.lengthSq() < 1e-4) camFwd.set(0, 0, -1); camFwd.normalize(); destra.crossVectors(camFwd, UP).normalize(); }
+let yaw = 0, pitch = -.14, volo = null, seguo = null, vel = new V3(), dissolvi = null, mosso = 0;
+const BASE = { pos: new V3(0, 0, 0), yaw: 0, pitch: -.14 };
+function arrivo(b) {
+  const p = b.p, c = b === SOLE ? sunPos : p.root.position, r = b.r, H = new V3();
+  if (b === SOLE) { H.copy(camPos).sub(c).setY(0); if (H.lengthSq() < 1) H.set(0, 0, 1); H.normalize().multiplyScalar(r * 3.1).add(c); H.y = c.y + r * .5; }
+  else { H.copy(sunPos).sub(c).setY(0).normalize().applyAxisAngle(UP, { Saturno: -.85, Giove: 1.5 }[b.nome] || .95); H.multiplyScalar(r * (ANELLI[b.nome] && b.nome === 'Saturno' ? 4.1 : 2.7) + .9).add(c); H.y = c.y + r * (b.nome === 'Saturno' ? 1.25 : .45); }
+  return { H, c: c.clone() };
+}
+function vai(b) {
+  if (gameOn) return; chiudi(); posa(); const { H, c } = arrivo(b); seguo = null; vel.set(0, 0, 0); SFX.viaggio(); benvT = Math.min(benvT, .5); TUTTI.forEach(q => q.el && q.el.classList.toggle('qui', q === b));
+  const arr = () => { seguo = b === SOLE ? null : b.p; if (seguo) seguo.ult = seguo.root.position.clone(); narra(slug(b)); };
+  const Y = Math.atan2(-(c.x - H.x), -(c.z - H.z));
+  if (xr()) dissolvi = { t: 0, fn: () => { const e = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ'); rig.rotation.y = Y - e.y; tmp.copy(camera.position).applyAxisAngle(UP, rig.rotation.y); rig.position.copy(H).sub(tmp); planciaDavanti(); arr(); } };
+  else { const P = Math.atan2(c.y - H.y, Math.hypot(c.x - H.x, c.z - H.z)); let dy = (Y - yaw) % (2 * Math.PI); if (dy > Math.PI) dy -= 2 * Math.PI; if (dy < -Math.PI) dy += 2 * Math.PI; volo = { t: 0, T: clamp(H.distanceTo(camPos) / 14, 1.6, 3.4), a: rig.position.clone(), b: H.clone().setY(H.y - 1.6), y0: yaw, y1: yaw + dy, p0: pitch, p1: P - .05, p: b.p && !b.p.sole ? b.p : null, c0: c.clone(), arr }; }
+}
+function base() { chiudi(); zitto(); seguo = null; TUTTI.forEach(q => q.el && q.el.classList.remove('qui')); const f = () => { rig.position.copy(BASE.pos); yaw = 0; pitch = BASE.pitch; rig.rotation.y = 0; if (xr()) planciaDavanti(); }; xr() ? dissolvi = { t: 0, fn: f } : (volo = { t: 0, T: 2, a: rig.position.clone(), b: BASE.pos.clone(), y0: yaw, y1: Math.round(yaw / 6.2832) * 6.2832, p0: pitch, p1: BASE.pitch }); }
+const tasti = {}; addEventListener('keydown', e => { tasti[e.code] = true; if (e.code === 'KeyM' && !e.repeat) document.body.classList.toggle('pulita'); if (e.code === 'Escape') chiudi(); }); addEventListener('keyup', e => { tasti[e.code] = false; }); addEventListener('blur', () => { for (const k in tasti) tasti[k] = false; });
+function gira(a) { posa(); tmp2.copy(camPos); rig.rotation.y += a; posa(); rig.position.add(tmp2.sub(camPos)); }
+function muovi(dt) {
+  posa(); const want = tmp2.set(0, 0, 0);
+  if (xr()) controllers.forEach((c, i) => {
+    const s = c.userData.input, gp = s && s.gamepad; if (!gp) return; const n = gp.axes.length >= 4 ? 2 : 0, ax = gp.axes[n] || 0, ay = gp.axes[n + 1] || 0, x = Math.abs(ax) > .15 ? ax : 0, y = Math.abs(ay) > .15 ? ay : 0;
+    if (s.handedness === 'left' || (s.handedness !== 'right' && i === 0)) { camera.getWorldDirection(tmp); want.addScaledVector(tmp, -y).addScaledVector(destra, x); } else { want.y -= y; if (Math.abs(x) > .7 && c.userData.giro) { gira(-Math.sign(x) * Math.PI / 6); c.userData.giro = false; } if (Math.abs(x) < .3) c.userData.giro = true; }
+    const pr = !!(gp.buttons[4] && gp.buttons[4].pressed || gp.buttons[5] && gp.buttons[5].pressed); if (pr && !c.userData.premuto) { plancia(!menu.visible); SFX.click(); } c.userData.premuto = pr;
+  });
+  else { camera.getWorldDirection(tmp); if (tasti.KeyW || tasti.ArrowUp) want.add(tmp); if (tasti.KeyS || tasti.ArrowDown) want.sub(tmp); if (tasti.KeyD || tasti.ArrowRight) want.add(destra); if (tasti.KeyA || tasti.ArrowLeft) want.sub(destra); if (tasti.KeyE || tasti.Space) want.y += 1; if (tasti.KeyQ || tasti.ShiftLeft) want.y -= 1; if (want.lengthSq() > 1) want.normalize(); }
+  if (lab.visible || gameOn) want.set(0, 0, 0);
+  const on = want.lengthSq() > .001; mosso = on ? Math.min(mosso + dt, 3) : 0; if (on) { volo = null; if (seguo) { seguo = null; } }
+  vel.lerp(want.multiplyScalar(VELOCITA_VOLO * (1 + mosso * .7)), damp(on ? 3 : 5, dt)); rig.position.addScaledVector(vel, dt);
+  if (seguo && seguo.state === 'orbit') { rig.position.add(tmp.copy(seguo.root.position).sub(seguo.ult)); if (lab.visible) { lab.position.add(tmp); } seguo.ult.copy(seguo.root.position); }
+  if (volo) { volo.t += dt; const k = clamp(volo.t / volo.T, 0, 1), e = k * k * k * (k * (k * 6 - 15) + 10); rig.position.lerpVectors(volo.a, volo.b, e); if (volo.p) rig.position.addScaledVector(tmp.copy(volo.p.root.position).sub(volo.c0), e); yaw = lerp(volo.y0, volo.y1, e); pitch = lerp(volo.p0, volo.p1, e); if (k >= 1) { const v = volo; volo = null; v.arr && v.arr(); } }
+  else if (sistema.visible) { posa(); const urto = (c, r) => { const d = camPos.distanceTo(c); if (d < r && d > .001) rig.position.addScaledVector(tmp.copy(camPos).sub(c).divideScalar(d), r - d); }; urto(sunPos, SOLE.r * 1.35); planets.forEach(p => p.state === 'orbit' && urto(p.root.position, p.d.r * 1.12 + .15)); }
+  if (rig.position.lengthSq() > 25600) rig.position.setLength(160);
+  if (!xr()) { rig.rotation.y = yaw; camera.rotation.set(pitch, 0, 0); }
+  const U = velo.material.uniforms; U.uV.value += ((xr() ? clamp(vel.length() / 9, 0, .92) : 0) - U.uV.value) * damp(5, dt);
+  if (dissolvi) { dissolvi.t += dt; if (dissolvi.t < .28) U.uF.value = dissolvi.t / .28; else { if (dissolvi.fn) { dissolvi.fn(); dissolvi.fn = null; } U.uF.value = clamp(1 - (dissolvi.t - .36) / .5, 0, 1); if (dissolvi.t > .9) dissolvi = null; } }
+  velo.visible = U.uV.value > .01 || U.uF.value > .001;
+}
+function planciaDavanti() { posa(); tmp.copy(camPos).addScaledVector(camFwd, .68); tmp.y = camPos.y - .7; rig.updateMatrixWorld(true); menu.position.copy(rig.worldToLocal(tmp.clone())); menu.rotation.set(-.62, Math.atan2(-camFwd.x, -camFwd.z) - rig.rotation.y, 0); }
+function plancia(v) { menu.visible = v && xr() && !gameOn; if (menu.visible) planciaDavanti(); }
+
+/* =========================================================
+   CONTROLLER E INTERAZIONE
+   ========================================================= */
+const LAMA = .85, controllers = [], ray = new THREE.Raycaster();
+function vibra(c, i, ms) { try { c.userData.input.gamepad.hapticActuators[0].pulse(i, ms); } catch (e) {} }
 for (let i = 0; i < 2; i++) {
-  const c = renderer.xr.getController(i), colr = new THREE.Color(SABER_COLORS[i]);
-  c.userData = { connected: false, input: null, hover: null, holding: null, turnReady: true };
-  const hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.019, 0.14, 16), new THREE.MeshStandardMaterial({ color: 0x9aa3b5, metalness: 0.8, roughness: 0.3 }));
-  hilt.rotation.x = Math.PI / 2; hilt.position.z = 0.07; c.add(hilt);
-  c.add(new THREE.Mesh(new THREE.SphereGeometry(0.013, 16, 12), new THREE.MeshBasicMaterial({ color: colr, toneMapped: false })));
-  const rg = new THREE.BufferGeometry().setFromPoints([new V3(0, 0, 0), new V3(0, 0, -1)]);
-  rg.setAttribute('color', new THREE.Float32BufferAttribute([1, 1, 1, colr.r * 0.3, colr.g * 0.3, colr.b * 0.3], 3));
-  const ray = new THREE.Line(rg, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
-  ray.scale.z = 5; c.add(ray);
-  const dot = new THREE.Mesh(new THREE.SphereGeometry(0.02, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false })); c.add(dot);
-  const saber = new THREE.Group();
-  const core = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, BLADE, 12), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }));
-  const aura = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, BLADE, 16), new THREE.MeshBasicMaterial({ color: colr, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
-  for (const m of [core, aura]) { m.rotation.x = Math.PI / 2; m.position.z = -BLADE / 2; saber.add(m); }
-  saber.scale.z = 0.001; saber.visible = false; c.add(saber);
-  Object.assign(c.userData, { ray, dot, saber });
-  c.addEventListener('connected', e => { c.userData.connected = true; c.userData.input = e.data; });
-  c.addEventListener('disconnected', () => { c.userData.connected = false; c.userData.input = null; });
-  c.addEventListener('selectstart', onSelectStart);
-  c.addEventListener('squeezestart', onSqueezeStart);
-  c.addEventListener('squeezeend', onSqueezeEnd);
+  const c = renderer.xr.getController(i), col = new THREE.Color(i ? 0xffa940 : 0x6fd0ff); c.userData = { ok: false, input: null, hov: null, tiene: null, giro: true };
+  const man_ = new THREE.Mesh(new THREE.CapsuleGeometry(.016, .09, 6, 16), new THREE.MeshStandardMaterial({ color: 0xc9d0d8, metalness: .6, roughness: .35, emissive: 0x222833 })); man_.rotation.x = Math.PI / 2; man_.position.z = .05; c.add(man_);
+  const g = new THREE.BufferGeometry().setFromPoints([new V3(), new V3(0, 0, -1)]); g.setAttribute('color', new THREE.Float32BufferAttribute([1, 1, 1, .25, .25, .25], 3)); const r = new THREE.Line(g, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: .7, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); r.renderOrder = 30; c.add(r);
+  const dot = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffc46b, toneMapped: false, depthTest: false })); dot.renderOrder = 31; c.add(dot);
+  const sp = new THREE.Group(); for (const [ra, cc, o] of [[.008, 0xffffff, 1], [.02, col, .55], [.042, col, .2]]) { const m = new THREE.Mesh(new THREE.CapsuleGeometry(ra, LAMA, 6, 14), new THREE.MeshBasicMaterial({ color: cc, transparent: o < 1, opacity: o, blending: o < 1 ? THREE.AdditiveBlending : THREE.NormalBlending, depthWrite: o === 1, toneMapped: false })); m.rotation.x = Math.PI / 2; m.position.z = -LAMA / 2; sp.add(m); } sp.visible = false; sp.scale.z = .001; c.add(sp);
+  Object.assign(c.userData, { ray: r, dot, sp });
+  c.addEventListener('connected', e => { c.userData.ok = true; c.userData.input = e.data; }); c.addEventListener('disconnected', () => { c.userData.ok = false; c.userData.input = null; });
+  c.addEventListener('selectstart', () => { audio(); if (benvT > .5) { benvT = .5; if (!c.userData.hov) return; } premi(c.userData.hov, c); });
+  c.addEventListener('squeezestart', () => { audio(); const h = c.userData.hov; if (!h) return; const o = trascina(h); if (o) { c.userData.drag = { o, par: o.parent }; c.attach(o); SFX.grab(); vibra(c, .5, 60); return; } if (h.userData.kind === 'pianeta' && !gameOn) { const p = h.userData.p; if (p.hold) p.hold.userData.tiene = null; p.state = 'grab'; p.hold = c; c.userData.tiene = p; raggio(c); p.prev.copy(rayO).addScaledVector(rayD, .22); p.vel.set(0, 0, 0); SFX.grab(); vibra(c, .7, 90); } });
+  c.addEventListener('squeezeend', () => { const d = c.userData.drag; if (d) { c.userData.drag = null; d.par.attach(d.o); if (d.o !== menu) { posa(); d.o.getWorldPosition(tmp); d.o.lookAt(camPos.x, tmp.y, camPos.z); } return; } const p = c.userData.tiene; if (!p) return; c.userData.tiene = null; p.hold = null; if (p.vel.length() > 1) { p.vel.multiplyScalar(1.8); p.state = 'fly'; p.flyT = 3; SFX.viaggio(); } else p.state = 'ritorno'; });
   rig.add(c); controllers.push(c);
 }
-const raycaster = new THREE.Raycaster();
-const camPos = new V3(), camFwd = new V3(), tmp = new V3(), tmp2 = new V3(), rayO = new V3(), rayD = new V3(), tmpQ = new THREE.Quaternion();
-function camFwdH(out) { camera.getWorldDirection(out); out.y = 0; if (out.lengthSq() < 1e-4) out.set(0, 0, -1); return out.normalize(); }
-function ctrlRay(c, o, d) { c.updateMatrixWorld(true); o.setFromMatrixPosition(c.matrixWorld); d.set(0, 0, -1).applyQuaternion(c.getWorldQuaternion(tmpQ)); }
-function getTargets() {
-  if (gameOn) return menu.visible ? [...menuButtons.map(b => b.mesh), menuBg.mesh] : [];
-  const t = [sun];
-  planets.forEach(p => { if (p.state !== 'fly') t.push(p.proxy); });
-  if (menu.visible) { menuButtons.forEach(b => t.push(b.mesh)); t.push(menuBg.mesh); }
-  if (lab.visible && lab.scale.x > 0.9) { t.push(layerPanel.mesh, dataPanel.mesh); labButtons.forEach(b => { if (b.mesh.visible) t.push(b.mesh); }); layers.forEach(L => { t.push(L.shell); if (L.capA.visible) t.push(L.capA, L.capB); }); }
-  return t;
+function raggio(c) { c.updateWorldMatrix(true, false); rayO.setFromMatrixPosition(c.matrixWorld); rayD.set(0, 0, -1).applyQuaternion(c.getWorldQuaternion(tq)); }
+function trascina(o) { while (o) { if (o === menu || o === pStr.mesh || o === pDat.mesh) return o; o = o.parent; } return null; }
+function bersagli() { const t = []; if (menu.visible) { menuB.forEach(b => t.push(b.mesh)); t.push(menuBg.mesh); } if (gameOn) return t; if (lab.visible) { if (lab.scale.x > .9) { labB.forEach(b => b.mesh.visible && t.push(b.mesh)); t.push(pStr.mesh, pDat.mesh); strati.forEach(L => { t.push(L.sh); L.caps.forEach(q => q.c.visible && t.push(q.c)); }); rich.forEach(r => r.P.mesh.visible && t.push(r.P.mesh)); } } else corpi.forEach(o => { if (o === sun || o.userData.p.state !== 'fly') t.push(o); }); return t; }
+/* il guscio esterno è tagliato nello shader: scarta i colpi nella parte aperta */
+function colpisci(list) { const h = ray.intersectObjects(list, false); for (const x of h) { const u = x.object.userData; if (u.kind === 'strato' && x.object.geometry === M.sfera) { const L = strati[u.i], q = x.object.worldToLocal(tmp.copy(x.point)); if (Math.abs(Math.atan2(q.x, q.z)) < L.W * aperto) continue; if (L.s.kind === 'aria' || L.s.kind === 'velo') { if (h.some(y => y !== x && y.object.userData.kind === 'strato' && y.object.userData.i !== u.i)) continue; } } return x; } return null; }
+function premi(o, c) { if (!o) return; const u = o.userData; if (u.kind === 'btn') { SFX.click(); vibra(c, .4, 30); u.action(); } else if (u.kind === 'strato') { vibra(c, .4, 40); seleziona(u.i); } else if ((u.kind === 'corpo' || u.kind === 'pianeta') && !gameOn && !(u.p && u.p.state === 'grab')) { vibra(c, .6, 90); openLab(u.b); } }
+function resetPlanets() { planets.forEach(p => { if (p.hold) { p.hold.userData.tiene = null; p.hold = null; } if (p.state !== 'orbit') p.state = 'ritorno'; }); }
+/* mouse e tocco */
+let giu = null, hovD = null; const mouse = new THREE.Vector2(), el = renderer.domElement;
+function mira(e) { mouse.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); ray.setFromCamera(mouse, camera); ray.far = 400; }
+el.addEventListener('pointerdown', e => { giu = { x: e.clientX, y: e.clientY, d: 0 }; el.setPointerCapture(e.pointerId); audio(); });
+el.addEventListener('pointermove', e => { if (xr()) return; if (giu) { const dx = e.clientX - giu.x, dy = e.clientY - giu.y; giu.x = e.clientX; giu.y = e.clientY; giu.d += Math.abs(dx) + Math.abs(dy); if (giu.d > 6 && !volo) { const k = camera.fov / innerHeight * .0175; yaw += dx * k; pitch = clamp(pitch + dy * k, -1.45, 1.45); } } else { mira(e); const h = gameOn ? null : colpisci(bersagli()); hovD = h && h.object; el.style.cursor = hovD && hovD !== pStr.mesh && hovD !== pDat.mesh || gameOn ? 'pointer' : 'grab'; } });
+el.addEventListener('pointerup', e => { const g = giu; giu = null; if (xr() || !g || g.d > 6) return; mira(e); if (gameOn) { const h = ray.intersectObjects(meteore.map(m => m.userData.hit), false)[0]; if (h) distruggi(h.object.parent, null); return; } const h = colpisci(bersagli()); if (h) premi(h.object, null); });
+el.addEventListener('wheel', e => { if (!lab.visible && !volo && !gameOn) { seguo = null; camera.getWorldDirection(tmp); vel.addScaledVector(tmp, -Math.sign(e.deltaY) * 3); } }, { passive: true });
+
+/* =========================================================
+   PIOGGIA DI METEORE
+   ========================================================= */
+const board = new Panel(1.7, .46, 1700, 460); board.mesh.visible = false; scene.add(board.mesh);
+let gameOn = false, fase = '', gT = 0, cT = 0, ultimo = -1, sT = 0, fineT = 0, punti = 0, combo = 0, colpi = 0, hudT = 0, record = 0; try { record = +localStorage.getItem('openday_vr_record') || 0; } catch (e) {}
+const molt = () => Math.min(1 + Math.floor(combo / 5), 5), meteore = [], scoppi = [], scritte = [], glowT = cvTex(128, 128, c => { const g = c.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, '#fff'); g.addColorStop(.25, 'rgba(255,255,255,.4)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); });
+const roccia = new THREE.MeshStandardMaterial({ map: TX.luna, color: 0xb08a6a, emissive: 0xd98a58, emissiveMap: TX.luna, emissiveIntensity: .75, roughness: 1 }), oro = new THREE.MeshStandardMaterial({ map: TX.luna, color: 0xffd36a, emissive: 0xffc04a, emissiveMap: TX.luna, emissiveIntensity: 1.5, roughness: .4 });
+const geoM = (() => { const g = new THREE.SphereGeometry(.2, 28, 20), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i) * 9, y = P.getY(i) * 9, z = P.getZ(i) * 9, s = 1 + .16 * Math.sin(x * 1.3 + 1) * Math.cos(y * 1.7) + .1 * Math.sin(z * 2.6 + y); P.setXYZ(i, P.getX(i) * s, P.getY(i) * s * .86, P.getZ(i) * s); } g.computeVertexNormals(); return g; })();
+const codaT = cvTex(64, 256, (c, w, h) => { const g = c.createLinearGradient(0, h, 0, 0); g.addColorStop(0, 'rgba(255,190,110,.95)'); g.addColorStop(.35, 'rgba(255,100,30,.45)'); g.addColorStop(1, 'rgba(120,20,0,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(4, h); c.quadraticCurveTo(w / 2 - 4, h * .4, w / 2, 0); c.quadraticCurveTo(w / 2 + 4, h * .4, w - 4, h); c.fill(); });
+function tabella(R, grande, col = INK) { board.draw((c, w, h) => { scheda(c, w, h); c.textAlign = 'center'; c.textBaseline = 'middle'; if (grande) { c.fillStyle = col; c.font = `300 ${grande.length > 6 ? 130 : 250}px ${FONT}`; c.fillText(grande, w / 2, R ? 160 : h / 2 + 8); if (R) { c.font = `400 54px ${FONT}`; c.fillStyle = INK; c.fillText(R, w / 2, 330); } return; } R.forEach(([l, v, k], i) => { const x = w * (i + .5) / R.length; c.fillStyle = MUTO; c.font = `400 42px ${FONT}`; c.fillText(l, x, 84); c.fillStyle = k || INK; c.font = `300 170px ${FONT}`; c.fillText(v, x, 230); }); c.fillStyle = MUTO; c.font = `400 34px ${FONT}`; c.fillText('Le meteore dorate valgono 50 punti', w / 2, 398); }); }
+function startGame() { if (gameOn) return; chiudi(); resetPlanets(); zitto(); benvT = Math.min(benvT, .3); volo = null; seguo = null; vel.set(0, 0, 0); gameOn = true; plancia(false); fase = 'conta'; cT = 3; ultimo = -1; punti = combo = colpi = 0; gT = DURATA_GIOCO; posa(); board.mesh.position.copy(camPos).addScaledVector(camFwd, xr() ? 2.7 : 3.2); board.mesh.position.y += xr() ? .95 : 1.25; board.mesh.lookAt(camPos); board.mesh.visible = true; if (!xr()) pitch = 0; SFX.spada(); controllers.forEach(c => vibra(c, .8, 200)); document.body.classList.add('pulita'); }
+function nuovaMeteora() {
+  const d = Math.random() < .12, m = new THREE.Group(), s = rand(.85, 1.25), r = new THREE.Mesh(geoM, d ? oro : roccia); m.add(r); m.scale.setScalar(s); posa();
+  const A = camPos.clone().addScaledVector(camFwd, 20).addScaledVector(destra, rand(-6, 6)); A.y += rand(-1, 4); const B = camPos.clone().addScaledVector(destra, rand(-.55, .55)).addScaledVector(camFwd, -.3); B.y += rand(-.75, .1); const dir = B.sub(A).normalize();
+  const col = d ? 0xffdd77 : 0xff7a30, gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowT, color: col, transparent: true, opacity: .65, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); gl.scale.setScalar(1); m.add(gl);
+  const coda = new THREE.Group(); for (const a of [0, Math.PI / 2]) { const q = new THREE.Mesh(new THREE.PlaneGeometry(.42, 2.2), new THREE.MeshBasicMaterial({ map: codaT, color: d ? 0xffe9a0 : 0xffffff, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false })); q.position.y = 1.1; q.rotation.y = a; coda.add(q); } coda.quaternion.setFromUnitVectors(UP, dir.clone().negate()); m.add(coda);
+  const hit = new THREE.Mesh(new THREE.SphereGeometry(.34, 8, 6), new THREE.MeshBasicMaterial({ visible: false })); m.add(hit); m.position.copy(A); m.userData = { v: dir.clone().multiplyScalar(rand(4.2, 5.6) + (1 - gT / DURATA_GIOCO) * 2.6), dir, r, sp: new V3(rand(-3, 3), rand(-3, 3), rand(-3, 3)), R: .2 * s, d, hit }; scene.add(m); meteore.push(m);
+}
+function togli(m) { const i = meteore.indexOf(m); if (i >= 0) meteore.splice(i, 1); scene.remove(m); m.traverse(o => { if (o.material && o.material !== roccia && o.material !== oro) o.material.dispose(); if (o.geometry && o.geometry !== geoM && !o.isSprite) o.geometry.dispose(); }); }
+function scoppio(pos, col, n = 80, v = 3, size = .07) { const P = new Float32Array(n * 3), V = []; for (let i = 0; i < n; i++) { P.set([pos.x, pos.y, pos.z], i * 3); V.push(new V3().randomDirection().multiplyScalar(v * rand(.2, 1))); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); const p = new THREE.Points(g, new THREE.PointsMaterial({ color: col, size, map: glowT, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); p.frustumCulled = false; const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowT, color: col, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); f.position.copy(pos); scene.add(p, f); scoppi.push({ p, V, f, life: 1 }); }
+function distruggi(m, c) { const d = m.userData.d; combo++; colpi++; const k = (d ? 50 : 10) * molt(); punti += k; scoppio(m.position, d ? 0xffd36a : 0xff7a30, d ? 130 : 80, d ? 4 : 3); scoppio(m.position, 0xffffff, 24, 1.4, .04); const s = etichetta('+' + k, 1, d ? ORO : INK); s.position.copy(m.position); s.scale.set(.72, .18, 1); scene.add(s); scritte.push({ s, life: 1 }); d ? SFX.oro() : SFX.hit(); vibra(c, 1, d ? 120 : 60); togli(m); }
+function fineGioco() { gameOn = false; fase = 'fine'; fineT = 8; [...meteore].forEach(m => { scoppio(m.position, 0xff9a50, 40, 2); togli(m); }); const R = punti > record && punti > 0; if (R) { record = punti; try { localStorage.setItem('openday_vr_record', record); } catch (e) {} } tabella(`${colpi} meteore distrutte. Record: ${record}`, (R ? 'Nuovo record: ' : '') + punti + ' punti', R ? ORO : INK); SFX.fine(); document.body.classList.remove('pulita'); }
+function segm(p, a, b) { tmp2.subVectors(b, a); const t = clamp(tmp.subVectors(p, a).dot(tmp2) / tmp2.lengthSq(), 0, 1); return tmp.copy(a).addScaledVector(tmp2, t).distanceTo(p); }
+function gioco(dt, t) {
+  for (const c of controllers) { const s = c.userData.sp; s.scale.z += ((gameOn ? 1 : .001) - s.scale.z) * damp(10, dt); s.visible = s.scale.z > .01 && xr(); }
+  if (gameOn) { if (fase === 'conta') { cT -= dt; const n = Math.ceil(cT); if (n !== ultimo) { ultimo = n; n > 0 ? (SFX.conta(), tabella(null, String(n))) : (SFX.go(), tabella(null, 'Via!', ORO)); } if (cT <= -.7) { fase = 'gioca'; sT = .2; hudT = 0; } } else { gT -= dt; sT -= dt; if (sT <= 0) { nuovaMeteora(); const k = 1 - gT / DURATA_GIOCO; sT = lerp(1.05, .36, k) * rand(.7, 1.3); if (k > .5 && Math.random() < .3) nuovaMeteora(); } if ((hudT -= dt) <= 0) { hudT = .12; tabella([['Punti', String(punti)], ['Tempo', String(Math.ceil(Math.max(gT, 0))), gT <= 10 ? '#FF7A5C' : INK], ['Combo', '×' + molt(), ORO]]); } if (gT <= 0) fineGioco(); } }
+  else if (fase === 'fine' && (fineT -= dt) <= 0) { fase = ''; board.mesh.visible = false; plancia(true); }
+  const lame = []; if (gameOn && xr()) for (const c of controllers) if (c.userData.ok) { raggio(c); lame.push([c, rayO.clone(), rayO.clone().addScaledVector(rayD, LAMA)]); }
+  for (let i = meteore.length - 1; i >= 0; i--) { const m = meteore[i], u = m.userData; m.position.addScaledVector(u.v, dt); u.r.rotation.x += u.sp.x * dt; u.r.rotation.y += u.sp.y * dt; const h = lame.find(l => segm(m.position, l[1], l[2]) < u.R + .06); if (h) { distruggi(m, h[0]); continue; } if (tmp.subVectors(m.position, camPos).dot(u.dir) > .9) { togli(m); combo = 0; SFX.miss(); } }
+  for (let i = scoppi.length - 1; i >= 0; i--) { const e = scoppi[i], A = e.p.geometry.attributes.position; e.life -= dt * 1.1; e.V.forEach((v, k) => { v.multiplyScalar(1 - 2 * dt); A.setXYZ(k, A.getX(k) + v.x * dt, A.getY(k) + v.y * dt, A.getZ(k) + v.z * dt); }); A.needsUpdate = true; e.p.material.opacity = Math.max(e.life, 0); e.f.material.opacity = Math.max(e.life * 2 - 1, 0); e.f.scale.setScalar(.3 + (1 - e.life) * 2); if (e.life <= 0) { scene.remove(e.p, e.f); e.p.geometry.dispose(); e.p.material.dispose(); e.f.material.dispose(); scoppi.splice(i, 1); } }
+  for (let i = scritte.length - 1; i >= 0; i--) { const s = scritte[i]; s.life -= dt; s.s.position.y += dt * .6; s.s.material.opacity = Math.max(s.life, 0); if (s.life <= 0) { scene.remove(s.s); s.s.material.map.dispose(); s.s.material.dispose(); scritte.splice(i, 1); } }
 }
 
-/* ---------- INTERAZIONE ---------- */
-function dismissWelcome() { if (welcomeT > 0.8) welcomeT = 0.8; }
-function onSelectStart(e) { initAudio(); dismissWelcome(); const c = e.target; if (gameOn && !(c.userData.hover && c.userData.hover.userData.kind === 'button')) return; handleSelect(c.userData.hover ? c.userData.hover.userData : null, c); }
-function handleSelect(ud, c) {
-  if (!ud) return;
-  if (ud.kind === 'button') { SFX.click(); pulse(c, 0.5, 40); ud.action(); return; }
-  if (ud.kind === 'layer') { selectLayer(ud.i); pulse(c, 0.4, 50); return; }
-  if (ud.kind === 'sun') { pulse(c, 0.6, 120); openLab(SOLE); return; }
-  if (ud.kind === 'planet') { if (ud.p.state === 'grab') return; pulse(c, 0.4, 60); openLab(ud.p.d); }
-}
-/* Pannelli spostabili con l'impugnatura */
-const draggables = new Set([menu, layerPanel.mesh, dataPanel.mesh]);
-function draggableOf(o) { while (o) { if (draggables.has(o)) return o; o = o.parent; } return null; }
-function startDrag(c, obj) { c.userData.drag = { obj, parent: obj.parent }; c.attach(obj); SFX.grab(); pulse(c, 0.5, 60); }
-function endDrag(c) {
-  const d = c.userData.drag; if (!d) return; c.userData.drag = null;
-  d.parent.attach(d.obj);
-  camera.getWorldPosition(camPos); d.obj.getWorldPosition(tmp);
-  d.obj.lookAt(camPos.x, tmp.y, camPos.z); SFX.click();
-}
-function toggleMenu() {
-  menu.visible = !menu.visible;
-  if (menu.visible) {
-    camera.getWorldPosition(camPos); camFwdH(camFwd); _right.crossVectors(camFwd, THREE.Object3D.DEFAULT_UP).normalize();
-    tmp.copy(camPos).addScaledVector(camFwd, 0.75).addScaledVector(_right, -0.35); tmp.y -= 0.3;
-    menu.position.copy(rig.worldToLocal(tmp.clone())); menu.lookAt(camPos.x, tmp.y, camPos.z);
-  }
-  SFX.click();
-}
-function exitToHome() {
-  stopNarration();
-  const go = () => { location.href = 'index.html'; };
-  if (session) { session.end().then(go, go); setTimeout(go, 800); } else go();
-}
-function resetPlanets() { planets.forEach(p => { if (p.hold) { p.hold.userData.holding = null; p.hold = null; } if (p.state !== 'orbit') p.state = 'return'; }); }
-function goHome() { rig.position.set(0, 0, 0); rig.rotation.set(0, 0, 0); camera.position.set(0, 1.7, 1.6); controls.target.set(0, 1.5, -4); controls.update(); SFX.whoosh(); }
-function onSqueezeStart(e) {
-  initAudio(); dismissWelcome();
-  const c = e.target;
-  const h = c.userData.hover;
-  const dg = h && draggableOf(h); if (dg) { startDrag(c, dg); return; }
-  if (gameOn) return;
-  if (h && h.userData.kind === 'planet') {
-    const p = h.userData.p;
-    if (p.hold) p.hold.userData.holding = null;
-    p.state = 'grab'; p.hold = c; c.userData.holding = p;
-    ctrlRay(c, rayO, rayD); p.prevTip.copy(rayO).addScaledVector(rayD, 0.2); p.vel.set(0, 0, 0);
-    SFX.grab(); pulse(c, 0.7, 90);
-  }
-}
-function onSqueezeEnd(e) {
-  const c = e.target; if (c.userData.drag) { endDrag(c); return; }
-  const p = c.userData.holding; if (!p) return;
-  c.userData.holding = null; p.hold = null;
-  if (p.vel.length() > 1.0) { p.vel.multiplyScalar(1.7); p.state = 'fly'; p.flyT = 2.6; SFX.whoosh(); } else p.state = 'return';
-}
-
-/* ---------- MOVIMENTO LIBERO ---------- */
-const keys = {};
-addEventListener('keydown', e => { keys[e.code] = true; });
-addEventListener('keyup', e => { keys[e.code] = false; });
-const _h0 = new V3(), _h1 = new V3(), _right = new V3();
-function snapTurn(a) {
-  rig.updateMatrixWorld(true); _h0.copy(camera.position).applyMatrix4(rig.matrixWorld);
-  rig.rotation.y += a; rig.updateMatrixWorld(true); _h1.copy(camera.position).applyMatrix4(rig.matrixWorld);
-  rig.position.add(_h0.sub(_h1)); SFX.click();
-}
-addEventListener('keydown', e => { if (e.code === 'KeyM') toggleMenu(); });
-function pollButtons() {
-  controllers.forEach(c => {
-    const gp = c.userData.input && c.userData.input.gamepad; if (!gp) return;
-    const pr = !!((gp.buttons[4] && gp.buttons[4].pressed) || (gp.buttons[5] && gp.buttons[5].pressed));
-    if (pr && !c.userData.btnDown) toggleMenu();
-    c.userData.btnDown = pr;
-  });
-}
-function locomotion(dt) {
-  camFwdH(camFwd); _right.crossVectors(camFwd, THREE.Object3D.DEFAULT_UP).normalize();
-  const sp = VELOCITA_VOLO * dt;
-  if (renderer.xr.isPresenting) {
-    controllers.forEach((c, i) => {
-      const src = c.userData.input, gp = src && src.gamepad; if (!gp || !gp.axes) return;
-      const ax = gp.axes.length >= 4 ? gp.axes[2] : gp.axes[0] || 0, ay = gp.axes.length >= 4 ? gp.axes[3] : gp.axes[1] || 0;
-      const x = Math.abs(ax) > 0.15 ? ax : 0, y = Math.abs(ay) > 0.15 ? ay : 0;
-      const left = src.handedness === 'left' || (src.handedness !== 'right' && i === 0);
-      if (left) { rig.position.addScaledVector(camFwd, -y * sp).addScaledVector(_right, x * sp); }
-      else {
-        rig.position.y = Math.max(-60, rig.position.y - y * sp);
-        if (Math.abs(x) > 0.7 && c.userData.turnReady) { snapTurn(-Math.sign(x) * Math.PI / 6); c.userData.turnReady = false; }
-        if (Math.abs(x) < 0.3) c.userData.turnReady = true;
-      }
-    });
-  } else {
-    const d = tmp.set(0, 0, 0);
-    if (keys.KeyW || keys.ArrowUp) d.add(camFwd); if (keys.KeyS || keys.ArrowDown) d.sub(camFwd);
-    if (keys.KeyD || keys.ArrowRight) d.add(_right); if (keys.KeyA || keys.ArrowLeft) d.sub(_right);
-    if (keys.KeyE || keys.Space) d.y += 1; if (keys.KeyQ || keys.ShiftLeft) d.y -= 1;
-    if (d.lengthSq() > 0) { d.normalize().multiplyScalar(sp); camera.position.add(d); controls.target.add(d); }
-  }
-}
-
-/* Mouse */
-let downX = 0, downY = 0, desktopHover = null;
-const mouse = new THREE.Vector2();
-function mouseRay(e) { mouse.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); raycaster.setFromCamera(mouse, camera); raycaster.far = 80; }
-renderer.domElement.addEventListener('pointerdown', e => { downX = e.clientX; downY = e.clientY; initAudio(); });
-renderer.domElement.addEventListener('pointermove', e => {
-  if (renderer.xr.isPresenting) return;
-  mouseRay(e); const h = raycaster.intersectObjects(getTargets(), false);
-  desktopHover = h.length ? h[0].object : null;
-  renderer.domElement.style.cursor = (desktopHover || gameOn) ? 'pointer' : 'grab';
-});
-renderer.domElement.addEventListener('pointerup', e => {
-  if (renderer.xr.isPresenting || Math.hypot(e.clientX - downX, e.clientY - downY) > 6) return;
-  dismissWelcome(); mouseRay(e);
-  if (gameOn) { const h = raycaster.intersectObjects(meteors, false); if (h.length) destroyMeteor(h[0].object, null); return; }
-  const h = raycaster.intersectObjects(getTargets(), false);
-  handleSelect(h.length ? h[0].object.userData : null, null);
-});
-
-/* ---------- PARTICELLE ---------- */
-const explosions = [], pops = [], shooting = [];
-function explode(pos, color, n = 70, speed = 3, size = 0.07) {
-  const P = new Float32Array(n * 3), V = [];
-  for (let i = 0; i < n; i++) { P.set([pos.x, pos.y, pos.z], i * 3); V.push(new V3().randomDirection().multiplyScalar(speed * rand(0.3, 1))); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3));
-  const pts = new THREE.Points(g, new THREE.PointsMaterial({ color, size, map: TEX_GLOW, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); scene.add(pts);
-  const flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX_GLOW, color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); flash.position.copy(pos); scene.add(flash);
-  explosions.push({ pts, V, flash, life: 1 });
-}
-const popCache = {};
-function popup(pos, txt, color) {
-  const k = txt + color;
-  if (!popCache[k]) popCache[k] = canvasTex(256, 128, (c, w, h) => { c.font = `900 84px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 10; c.strokeStyle = 'rgba(0,0,0,0.6)'; c.strokeText(txt, w / 2, h / 2); c.fillStyle = color; c.fillText(txt, w / 2, h / 2); });
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: popCache[k], transparent: true, depthWrite: false, toneMapped: false }));
-  s.position.copy(pos); s.scale.set(0.44, 0.22, 1); scene.add(s); pops.push({ s, life: 1 });
-}
-let shootT = 2;
-function spawnShootingStar() {
-  const start = new V3().randomDirection(); start.y = Math.abs(start.y) * 0.6 + 0.2; start.normalize().multiplyScalar(150);
-  const dir = new V3().randomDirection().multiplyScalar(90);
-  const g = new THREE.BufferGeometry().setFromPoints([new V3(), new V3()]); g.setAttribute('color', new THREE.Float32BufferAttribute([1, 1, 1, 0, 0, 0], 3));
-  const l = new THREE.Line(g, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
-  scene.add(l); shooting.push({ l, pos: start, dir, life: 1.2 });
-}
-
-/* ---------- GIOCO: PIOGGIA DI METEORE ---------- */
-const board = new Panel(1.7, 0.5, 1360, 400); board.mesh.visible = false; scene.add(board.mesh);
-let gameOn = false, phase = 'idle', gameT = 0, countT = 0, lastCount = -1, spawnT = 0, endT = 0, score = 0, combo = 0, hits = 0, hudT = 0;
-let best = 0; try { best = +localStorage.getItem('openday_vr_record') || 0; } catch (e) {}
-const mult = () => Math.min(1 + Math.floor(combo / 5), 5);
-const meteors = [];
-const meteorGeo = (() => { const g = new THREE.IcosahedronGeometry(0.2, 1), p = g.attributes.position, map = new Map(); for (let i = 0; i < p.count; i++) { const k = p.getX(i).toFixed(3) + p.getY(i).toFixed(3) + p.getZ(i).toFixed(3); if (!map.has(k)) map.set(k, rand(0.75, 1.2)); const s = map.get(k); p.setXYZ(i, p.getX(i) * s, p.getY(i) * s, p.getZ(i) * s); } g.computeVertexNormals(); return g; })();
-const rockMat = new THREE.MeshStandardMaterial({ color: 0x8a5a3a, emissive: 0xff4400, emissiveIntensity: 0.35, roughness: 1, flatShading: true });
-const goldMat = new THREE.MeshStandardMaterial({ color: 0xffd54a, emissive: 0xffaa00, emissiveIntensity: 0.9, roughness: 0.3, metalness: 0.6, flatShading: true });
-function drawBig(txt, color = '#fff') { board.draw((c, w, h) => { card(c, w, h, '#ff5a8a'); c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `900 220px ${FONT}`; c.fillStyle = color; c.shadowColor = color; c.shadowBlur = 30; c.fillText(txt, w / 2, h / 2 + 10); }); }
-function drawHUD() {
-  board.draw((c, w, h) => {
-    card(c, w, h, '#ff5a8a'); c.textAlign = 'center'; c.textBaseline = 'middle';
-    [['PUNTI', String(score), '#ffffff'], ['TEMPO', String(Math.ceil(Math.max(gameT, 0))), gameT <= 10 ? '#ff4d4d' : '#5fe1ff'], ['COMBO', 'x' + mult(), '#ffd27a']].forEach(([l, v, col], i) => {
-      const x = w * (i + 0.5) / 3; c.font = `600 44px ${FONT}`; c.fillStyle = '#a9b8e6'; c.fillText(l, x, 95); c.font = `900 150px ${FONT}`; c.fillStyle = col; c.fillText(v, x, 245);
-    });
-    c.font = `28px ${FONT}`; c.fillStyle = '#8191c4'; c.fillText('Record: ' + best + '  ·  Meteore d\'oro = 50 punti', w / 2, 355);
-  });
-}
-function drawFinal(record) {
-  board.draw((c, w, h) => {
-    card(c, w, h, record ? '#ffd27a' : '#ff5a8a'); c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.font = `900 96px ${FONT}`; c.fillStyle = record ? '#ffd27a' : '#fff'; c.fillText(record ? 'NUOVO RECORD!' : 'TEMPO SCADUTO!', w / 2, 95);
-    c.font = `800 110px ${FONT}`; c.fillStyle = '#5fe1ff'; c.fillText(score + ' punti', w / 2, 225);
-    c.font = `40px ${FONT}`; c.fillStyle = '#c9d4ff'; c.fillText('Record della giornata: ' + best + '   ·   Meteore distrutte: ' + hits, w / 2, 335);
-  });
-}
-function startGame() {
-  if (gameOn) return;
-  resetPlanets(); closeLab(); dismissWelcome();
-  gameOn = true; phase = 'countdown'; countT = 3; lastCount = -1; score = 0; combo = 0; hits = 0; gameT = DURATA_GIOCO;
-  camera.getWorldPosition(camPos); camFwdH(camFwd);
-  board.mesh.position.copy(camPos).addScaledVector(camFwd, 2.6); board.mesh.position.y += 0.9; board.mesh.lookAt(camPos);
-  menu.visible = false; board.mesh.visible = true;
-  SFX.saber(); controllers.forEach(c => pulse(c, 0.8, 200));
-}
-function spawnMeteor() {
-  const gold = Math.random() < 0.12, m = new THREE.Mesh(meteorGeo, gold ? goldMat : rockMat), s = rand(0.85, 1.2); m.scale.setScalar(s);
-  camFwdH(camFwd); _right.crossVectors(camFwd, THREE.Object3D.DEFAULT_UP).normalize();
-  const start = camPos.clone().addScaledVector(camFwd, 16).addScaledVector(_right, rand(-5, 5)).add(tmp.set(0, rand(-0.8, 2.8), 0));
-  const target = camPos.clone().addScaledVector(_right, rand(-0.55, 0.55)).add(tmp.set(0, rand(-0.75, 0.1), 0)).addScaledVector(camFwd, -0.3);
-  const speed = rand(3.4, 4.6) + (1 - gameT / DURATA_GIOCO) * 2.2;
-  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX_GLOW, color: gold ? 0xffdd55 : 0xff6a20, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
-  glow.scale.setScalar(gold ? 1.1 : 0.85); m.add(glow); m.position.copy(start);
-  const dir = target.sub(start).normalize();
-  m.userData = { vel: dir.clone().multiplyScalar(speed), dir, spin: new V3(rand(-3, 3), rand(-3, 3), rand(-3, 3)), r: 0.2 * s, gold };
-  scene.add(m); meteors.push(m);
-}
-function removeMeteor(m) { const i = meteors.indexOf(m); if (i >= 0) meteors.splice(i, 1); scene.remove(m); m.children[0].material.dispose(); }
-function destroyMeteor(m, c) {
-  const gold = m.userData.gold; combo++; hits++;
-  const pts = (gold ? 50 : 10) * mult(); score += pts;
-  explode(m.position, gold ? 0xffd54a : 0xff7a30, gold ? 120 : 70, gold ? 4 : 3); explode(m.position, 0xffffff, 25, 1.5, 0.04);
-  popup(tmp.copy(m.position).add(new V3(0, 0.15, 0)), '+' + pts, gold ? '#ffd54a' : '#ffffff');
-  gold ? SFX.gold() : SFX.hit(); pulse(c, 1.0, gold ? 120 : 60); removeMeteor(m);
-}
-function endGame() {
-  gameOn = false; phase = 'end'; endT = 9;
-  [...meteors].forEach(m => { explode(m.position, 0xff9a50, 40, 2); removeMeteor(m); });
-  const record = score > best && score > 0;
-  if (record) { best = score; try { localStorage.setItem('openday_vr_record', best); } catch (e) {} }
-  drawFinal(record); SFX.fanfare();
-  const cols = [0x5fe1ff, 0xff3df0, 0xffd54a, 0x7dff7a, 0xff7a30, 0xc58bff];
-  for (let i = 0; i < (record ? 12 : 6); i++) setTimeout(() => { camFwdH(camFwd); explode(camPos.clone().addScaledVector(camFwd, rand(3, 6)).add(new V3(rand(-3, 3), rand(1, 3), 0)), cols[i % cols.length], 140, 4.5, 0.09); noise(0.5, 0.25, 3000, 100); }, i * 280);
-}
-function distPointSeg(p, a, b) { tmp2.subVectors(b, a); const t = clamp(tmp.subVectors(p, a).dot(tmp2) / tmp2.lengthSq(), 0, 1); return tmp.copy(a).addScaledVector(tmp2, t).distanceTo(p); }
-
-/* ---------- PULSANTE VR ---------- */
-const vrBtn = document.getElementById('enterVR');
-let session = null;
-if (navigator.xr) navigator.xr.isSessionSupported('immersive-vr').then(ok => { vrBtn.textContent = ok ? 'ENTRA IN REALTÀ VIRTUALE' : 'VR non disponibile · modalità computer'; vrBtn.disabled = !ok; }).catch(() => { vrBtn.textContent = 'VR non disponibile · modalità computer'; });
-else vrBtn.textContent = window.isSecureContext ? 'VR non disponibile · modalità computer' : 'Serve un indirizzo https per la VR';
-vrBtn.addEventListener('click', async () => {
-  initAudio(); pickVoice();
-  if (session) { session.end(); return; }
+/* =========================================================
+   AVVIO, SESSIONE VR, CICLO PRINCIPALE
+   ========================================================= */
+let session = null, vrOk = false, pronto = false, salutato = false;
+function saluta() { if (salutato) return; salutato = true; setTimeout(() => { if (!voceK && !corpo) narra('benvenuto'); }, 1400); }
+function esci() { zitto(); const go = () => { location.href = 'index.html'; }; if (session) { session.end().then(go, go); setTimeout(go, 900); } else go(); }
+async function entraVR() {
+  audio(); if (session) return session.end();
   try {
     const s = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'bounded-floor'] });
-    s.addEventListener('end', () => { session = null; vrBtn.textContent = 'ENTRA IN REALTÀ VIRTUALE'; controls.enabled = true; rig.position.set(0, 0, 0); rig.rotation.set(0, 0, 0); camera.position.set(0, 1.7, 1.6); controls.target.set(0, 1.5, -4); });
-    camera.position.set(0, 0, 0); camera.quaternion.identity();
-    await renderer.xr.setSession(s);
-    session = s; controls.enabled = false; vrBtn.textContent = 'ESCI DALLA VR';
-    welcomeT = 25; welcome.mesh.visible = true; welcome.mesh.material.opacity = 1;
-  } catch (err) { vrBtn.textContent = 'Errore VR: ' + err.message; }
+    s.addEventListener('end', () => { session = null; plat.visible = benv.mesh.visible = menu.visible = false; chiudi(); camera.position.set(0, 1.6, 0); yaw = 0; pitch = BASE.pitch; rig.position.copy(BASE.pos); document.body.classList.add('esplora'); misura(); if (cielo) cielo.px.value = renderer.getPixelRatio(); });
+    chiudi(); volo = null; seguo = null; rig.position.copy(BASE.pos); rig.rotation.set(0, 0, 0); await renderer.xr.setSession(s); session = s; $('avvio').classList.add('via'); plat.visible = true; benv.mesh.visible = true; benvT = 22; if (cielo) cielo.px.value = 1.5; setTimeout(() => plancia(true), 700); saluta();
+  } catch (e) { $('enterVR').textContent = 'Il visore non risponde: riprova'; }
+}
+$('enterVR').onclick = $('vr2').onclick = entraVR;
+$('esplora').onclick = () => { audio(); $('avvio').classList.add('via'); document.body.classList.add('esplora'); saluta(); };
+const vrP = navigator.xr ? navigator.xr.isSessionSupported('immersive-vr').catch(() => false) : Promise.resolve(false);
+const texP = new Promise(r => { man.onLoad = r; man.onError = u => console.warn('manca', u); });
+Promise.all([texP, cieloP, vrP, document.fonts.load('500 40px Jost'), document.fonts.load('300 40px Jost')]).then(([, , ok]) => {
+  vrOk = ok; preparaMenu(); bottoni.forEach(b => b.redraw()); disegnaBenvenuto(); targaA.draw((c, w, h) => targhetta(c, w, h, 'Terra')); [...Object.values(TX), ...PIANETI.map(p => p.map)].forEach(t => renderer.initTexture(t));
+  $('barra').style.opacity = 0; $('enterVR').textContent = ok ? 'Entra in realtà virtuale' : window.isSecureContext ? 'Visore non rilevato' : 'Per la VR serve un indirizzo https'; $('enterVR').disabled = !ok; $('esplora').disabled = false; if (!ok) $('esplora').className = 'pieno', $('enterVR').className = 'vuoto'; $('vr2').hidden = !ok; pronto = true;
 });
 
-/* ---------- LOOP ---------- */
-const clock = new THREE.Clock();
-renderer.setAnimationLoop(() => {
-  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
-  locomotion(dt); if (renderer.xr.isPresenting) pollButtons();
-  if (!renderer.xr.isPresenting) controls.update();
-  camera.getWorldPosition(camPos); camFwdH(camFwd);
-
-  sun.rotation.y += dt * 0.05;
-  glow1.scale.setScalar(4.4 * (1 + Math.sin(t * 1.3) * 0.04)); glow2.scale.setScalar(10 * (1 + Math.sin(t * 0.7) * 0.06));
-  title.mesh.position.y = 4.3 + Math.sin(t * 0.6) * 0.08; title.mesh.visible = phase === 'idle';
-  platRing.material.opacity = 0.6 + Math.sin(t * 2) * 0.3;
-
-  // hover
-  const hovered = new Set(), targets = getTargets();
-  for (const c of controllers) {
-    const u = c.userData; u.hover = null;
-    const show = renderer.xr.isPresenting && u.connected && (!gameOn || menu.visible);
-    u.ray.visible = show; u.dot.visible = false; if (!show) continue;
-    ctrlRay(c, rayO, rayD); raycaster.set(rayO, rayD); raycaster.far = 60;
-    const h = raycaster.intersectObjects(targets, false);
-    if (h.length) { u.hover = h[0].object; hovered.add(u.hover); u.ray.scale.z = h[0].distance; u.dot.position.z = -h[0].distance; u.dot.visible = true; } else u.ray.scale.z = 6;
-  }
-  if (desktopHover && !renderer.xr.isPresenting) hovered.add(desktopHover);
-  [...menuButtons, ...labButtons].forEach(b => { b.setHover(hovered.has(b.mesh)); const s = b.hover ? 1.05 : 1; b.mesh.scale.lerp(tmp.set(s, s, 1), damp(12, dt)); });
-  sun.material.color.setScalar(hovered.has(sun) ? 1.3 : 1);
-  hoverLayer = -1; hovered.forEach(o => { if (o.userData && o.userData.kind === 'layer') hoverLayer = o.userData.i; });
-
-  // pianeti
+const clock = new THREE.Clock(); let T = 0;
+function passo(dt) {
+  T += dt; const t = T; M.tempo.value = t; muovi(dt); posa();
+  // pianeti e lune
   for (const p of planets) {
-    p.angle += p.omega * speedMul * dt; p.mesh.rotation.y += dt * 0.5;
-    if (p.moonPivot) p.moonPivot.rotation.y += dt * 1.2;
-    p.mat.emissive.setHex(hovered.has(p.proxy) ? 0x3a3a3a : 0x000000);
-    let target = 1;
-    switch (p.state) {
-      case 'orbit': orbitPos(p, p.mesh.position); break;
-      case 'return': orbitPos(p, tmp); p.mesh.position.lerp(tmp, damp(3, dt)); if (p.mesh.position.distanceTo(tmp) < 0.03) p.state = 'orbit'; break;
-      case 'grab': {
-        ctrlRay(p.hold, rayO, rayD); const tip = tmp.copy(rayO).addScaledVector(rayD, 0.2);
-        p.vel.lerp(tmp2.subVectors(tip, p.prevTip).divideScalar(Math.max(dt, 1e-3)), 0.5); p.prevTip.copy(tip);
-        p.mesh.position.lerp(tip, damp(16, dt)); target = 0.11 / p.d.r; break;
-      }
-      case 'fly': p.mesh.position.addScaledVector(p.vel, dt); p.vel.multiplyScalar(0.985); p.mesh.rotation.y += dt * 4; target = 0.11 / p.d.r; if ((p.flyT -= dt) <= 0) p.state = 'return'; break;
-    }
-    p.scale += (target - p.scale) * damp(5, dt); p.mesh.scale.setScalar(p.scale);
-    p.label.position.copy(p.mesh.position).y += p.d.r * p.scale + 0.14;
+    if (!lab.visible) p.angle += p.omega * velOrb * dt; p.mesh.rotation.y += p.d.spin * dt; let S = 1;
+    if (p.state === 'orbit') orbitPos(p, p.root.position);
+    else if (p.state === 'ritorno') { orbitPos(p, tmp); p.root.position.lerp(tmp, damp(3, dt)); if (p.root.position.distanceTo(tmp) < .04) p.state = 'orbit'; }
+    else if (p.state === 'grab') { raggio(p.hold); p.tip.copy(rayO).addScaledVector(rayD, .22); p.vel.lerp(tmp2.subVectors(p.tip, p.prev).divideScalar(Math.max(dt, 1e-3)), .5); p.prev.copy(p.tip); p.root.position.lerp(p.tip, damp(16, dt)); S = .11 / p.d.r; }
+    else { p.root.position.addScaledVector(p.vel, dt); p.vel.multiplyScalar(1 - .7 * dt); S = .11 / p.d.r; if ((p.flyT -= dt) <= 0) p.state = 'ritorno'; }
+    p.scale += (S - p.scale) * damp(5, dt); const r = p.d.r * p.scale, c = p.root.position, dist = c.distanceTo(camPos); p.root.scale.setScalar(r); p.proxy.position.copy(c); p.proxy.scale.setScalar(Math.max(r * 1.1, dist * .022));
+    p.orb.material.uniforms.uA.value = ((p.angle / 6.283185) % 1 + 1) % 1; const ls = clamp(dist * .085, .12, 5); p.label.scale.set(ls * 1.9, ls * .475, 1); p.label.position.copy(c); p.label.position.y += r * (p.d.flat || 1) + ls * .3; p.label.material.opacity = clamp((dist - r * 3.6) / (r * 2), 0, .92);
+    for (const m of p.lune) { m.a += m.w * dt * (velOrb ? 1 : 0); m.m.visible = m.lb.visible = p.state === 'orbit'; m.m.position.set(Math.cos(m.a) * m.dist, Math.sin(m.a) * m.dist * .06, Math.sin(m.a) * m.dist).add(c); m.m.rotation.y = -m.a; const dl = m.m.position.distanceTo(camPos), q = clamp(dl * .05, .06, 1); m.lb.scale.set(q * 1.9, q * .475, 1); m.lb.position.copy(m.m.position); m.lb.position.y += m.r + q * .26; m.lb.material.opacity = clamp((13 - dl) / 4, 0, .8); }
   }
-
-  updateLab(dt, t);
-
-  if (welcomeT > 0) { welcomeT -= dt; welcome.mesh.material.opacity = Math.min(1, welcomeT / 0.8); welcome.mesh.position.y = 1.5 + Math.sin(t * 1.2) * 0.02; if (welcomeT <= 0) welcome.mesh.visible = false; }
-
-  // spade laser
-  for (const c of controllers) { const sb = c.userData.saber; sb.scale.z += ((gameOn ? 1 : 0.001) - sb.scale.z) * damp(10, dt); sb.visible = sb.scale.z > 0.01 && renderer.xr.isPresenting; if (sb.visible) sb.children[1].material.opacity = 0.42 + Math.sin(t * 30 + c.id) * 0.08; }
-
-  // gioco
-  if (gameOn) {
-    if (phase === 'countdown') {
-      countT -= dt; const n = Math.ceil(countT);
-      if (n !== lastCount) { lastCount = n; if (n > 0) { SFX.count(); drawBig(String(n)); } else { SFX.go(); drawBig('VIA!', '#7dff7a'); } }
-      if (countT <= -0.7) { phase = 'play'; spawnT = 0.3; hudT = 0; }
-    } else {
-      gameT -= dt; spawnT -= dt;
-      if (spawnT <= 0) { spawnMeteor(); const prog = 1 - gameT / DURATA_GIOCO; spawnT = THREE.MathUtils.lerp(1.1, 0.38, prog) * rand(0.7, 1.3); if (prog > 0.5 && Math.random() < 0.3) spawnMeteor(); }
-      if ((hudT -= dt) <= 0) { drawHUD(); hudT = 0.1; }
-      if (gameT <= 0) endGame();
-    }
-  } else if (phase === 'end') { if ((endT -= dt) <= 0) { phase = 'idle'; board.mesh.visible = false; menu.visible = true; } }
-
-  const blades = [];
-  if (gameOn && renderer.xr.isPresenting) for (const c of controllers) { if (!c.userData.connected) continue; ctrlRay(c, rayO, rayD); blades.push({ c, a: rayO.clone(), b: rayO.clone().addScaledVector(rayD, BLADE) }); }
-  for (let i = meteors.length - 1; i >= 0; i--) {
-    const m = meteors[i], u = m.userData;
-    m.position.addScaledVector(u.vel, dt); m.rotation.x += u.spin.x * dt; m.rotation.y += u.spin.y * dt; m.rotation.z += u.spin.z * dt;
-    let hit = null; for (const bl of blades) if (distPointSeg(m.position, bl.a, bl.b) < u.r + 0.06) { hit = bl.c; break; }
-    if (hit) { destroyMeteor(m, hit); continue; }
-    if (tmp.subVectors(m.position, camPos).dot(u.dir) > 0.9) { removeMeteor(m); combo = 0; SFX.miss(); }
-  }
-
-  for (let i = explosions.length - 1; i >= 0; i--) {
-    const e = explosions[i]; e.life -= dt * 1.1; const pa = e.pts.geometry.attributes.position;
-    for (let k = 0; k < e.V.length; k++) { const v = e.V[k]; v.multiplyScalar(0.965); v.y -= dt * 0.8; pa.setXYZ(k, pa.getX(k) + v.x * dt, pa.getY(k) + v.y * dt, pa.getZ(k) + v.z * dt); }
-    pa.needsUpdate = true; e.pts.material.opacity = Math.max(e.life, 0); e.flash.material.opacity = Math.max(e.life * 2 - 1, 0); e.flash.scale.setScalar(0.3 + (1 - e.life) * 2);
-    if (e.life <= 0) { scene.remove(e.pts, e.flash); e.pts.geometry.dispose(); e.pts.material.dispose(); e.flash.material.dispose(); explosions.splice(i, 1); }
-  }
-  for (let i = pops.length - 1; i >= 0; i--) { const p = pops[i]; p.life -= dt * 1.1; p.s.position.y += dt * 0.6; p.s.material.opacity = Math.max(p.life, 0); if (p.life <= 0) { scene.remove(p.s); p.s.material.dispose(); pops.splice(i, 1); } }
-  if ((shootT -= dt) <= 0) { spawnShootingStar(); shootT = rand(2.5, 6); }
-  for (let i = shooting.length - 1; i >= 0; i--) {
-    const s = shooting[i]; s.life -= dt; s.pos.addScaledVector(s.dir, dt);
-    const pa = s.l.geometry.attributes.position; pa.setXYZ(0, s.pos.x, s.pos.y, s.pos.z); pa.setXYZ(1, s.pos.x - s.dir.x * 0.12, s.pos.y - s.dir.y * 0.12, s.pos.z - s.dir.z * 0.12); pa.needsUpdate = true;
-    s.l.material.opacity = Math.min(1, s.life * 2);
-    if (s.life <= 0) { scene.remove(s.l); s.l.geometry.dispose(); s.l.material.dispose(); shooting.splice(i, 1); }
-  }
-
-  renderer.render(scene, camera);
-});
-window.__ss = { openLab, SOLE, PIANETI, toggleExplode, selectLayer, dropApples, camera, controls };
+  sun.rotation.y += dt * .012; asteroidi.rotation.y -= dt * .004 * velOrb; if (cielo) { cielo.gruppo.position.copy(camPos); cielo.buio.value += ((lab.visible ? .4 : 1) - cielo.buio.value) * damp(3, dt); }
+  // puntamento
+  const hov = new Set(), B = bersagli();
+  for (const c of controllers) { const u = c.userData; u.hov = null; const v = xr() && u.ok && !u.drag && !u.tiene && (!gameOn || menu.visible); u.ray.visible = v; u.dot.visible = false; if (!v) continue; raggio(c); ray.set(rayO, rayD); ray.far = 300; ray.camera = camera; const h = colpisci(B); if (h) { u.hov = h.object; hov.add(h.object); const d = Math.min(h.distance, 60); u.ray.scale.z = d; u.dot.visible = true; u.dot.position.z = -h.distance; u.dot.scale.setScalar(.0045 * Math.max(1, h.distance)); } else u.ray.scale.z = 3; }
+  if (hovD && !xr()) hov.add(hovD); for (const b of bottoni) b.setHover(hov.has(b.mesh)); hovS = -1; hov.forEach(o => { if (o.userData.kind === 'strato') hovS = o.userData.i; }); sun.material.uniforms.uHover.value = hov.has(sun) ? 1 : 0;
+  for (const p of planets) { const h = hov.has(p.proxy) ? 1 : 0, U = p.mat.uniforms.uHover; U.value += (h * .7 - U.value) * damp(10, dt); p.orb.material.uniforms.uH.value = U.value; }
+  aggiornaLab(dt, t); gioco(dt, t); aggiornaSub();
+  if (benvT > 0) { benvT -= dt; benv.mesh.material.opacity = clamp(benvT * 2, 0, 1); if (benvT <= 0) benv.mesh.visible = false; }
+  if (sub.mesh.visible) { if (lab.visible) { tmp.set(0, -.82, .2).applyMatrix4(lab.matrixWorld); } else { tmp.copy(camPos).addScaledVector(camFwd, 1.9); tmp.y -= .68; } sub.mesh.position.lerp(tmp, sub.mesh.position.distanceTo(tmp) > 3 ? 1 : damp(4, dt)); sub.mesh.lookAt(camPos); }
+}
+if (DEBUG) window.__ss = { THREE, renderer, scene, camera, rig, passo, vai, openLab, chiudi, seleziona, separa, mele, startGame, azCost, SOLE, PIANETI, planets, get cielo() { return cielo; }, get pronto() { return pronto; }, get voceK() { return voceK; }, setVista(x, y, z, a, b) { rig.position.set(x, y, z); yaw = a; pitch = b; volo = null; seguo = null; }, disegna() { renderer.render(scene, camera); }, menu, plancia, planciaDavanti, plat, benv, lab };
+else renderer.setAnimationLoop(() => { passo(Math.min(clock.getDelta(), .05)); renderer.render(scene, camera); });
 </script>
 </body>
 </html>
